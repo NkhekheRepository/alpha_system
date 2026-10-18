@@ -15,6 +15,7 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notify import generate_equity_chart, generate_trade_chart
+from rate_limiter import rate_limited_request
 import analytics as vis
 from scripts.meta_labeler_config import H, TP_PCT, SL_PCT, K, WIN_PCT, LOSS_PCT, LEVERAGE, STAKE_PCT
 from binance_config import ALPHA3_ASSETS
@@ -99,7 +100,7 @@ def state_prices(state):
 def get_prices():
     # bulk fetch -> 1 request vs 7 sequential (2s vs 14s) for <10s sync
     try:
-        r = requests.get(f"{API}/ticker/price", timeout=3)
+        r = rate_limited_request('GET', f"{API}/ticker/price", weight=4, timeout=3)
         data = r.json()
         # data is list of {symbol, price} when no symbol param
         if isinstance(data, list):
@@ -111,7 +112,7 @@ def get_prices():
     prices = {}
     for sym in ALPHA3_ASSETS:
         try:
-            r = requests.get(f"{API}/ticker/price", params={'symbol': sym}, timeout=3)
+            r = rate_limited_request('GET', f"{API}/ticker/price", params={'symbol': sym}, timeout=3)
             prices[sym] = float(r.json()['price'])
         except Exception:
             pass
@@ -177,7 +178,7 @@ def fetch_testnet_orders():
                 return None, "Testnet keys not configured"
         signed = sign_query({'timestamp': 0}, secret=sec)
         h = {'X-MBX-APIKEY': key}
-        r = requests.get(f'{base}{path}', params=signed, headers=h, timeout=5)
+        r = rate_limited_request('GET', f'{base}{path}', weight=5, params=signed, headers=h, timeout=5)
         if r.status_code == 200:
             data = r.json()
             if is_futures:
@@ -211,7 +212,7 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🎲 <b>Alpha 3% Dry Mode Runner</b>\n\n"
         "Triple-barrier paper trading (TP/SL/TIMEOUT)\n"
-        "Engine: momentum-K60, H100 hold, CB 3/50\n"
+        "Engine: momentum-K60, H100 hold, circuit breaker disabled\n"
         "Exits: TP 3% / SL 1.5% market | TIMEOUT bar 100 at market price\n"
         "Staking: 12% margin × 20x lev (compounds, $10 base)\n"
         "Commands:\n"
@@ -287,7 +288,6 @@ def build_status_text(state, live=False):
     unrealized_total, unrealized_details = calc_unrealized(state, prices)
     effective = equity + unrealized_total
     dd = (state['peak_equity'] - effective) / state['peak_equity'] * 100 if state['peak_equity'] > 0 else 0
-    cooldown = state.get('cooldown_remaining', 0)
     stake_pct = state.get('stake_pct', 0.075)
     lev = state.get('leverage', 50)
     last = state.get('last_update', 'N/A')
@@ -383,8 +383,7 @@ def build_status_text(state, live=False):
         f"Best Return: {state.get('best_return_pct', 0.0)*100:+.2f}% | Worst Drawdown: {state.get('worst_drawdown_pct', 0.0)*100:.2f}%\n"
         # Kill-switch tracking ledger (local file, no network)
         f"{_kill_ledger_line()}"
-        f"Cooldown: {cooldown} bars\n"
-        f"Circuit Breaker: {'ON (paused)' if cooldown > 0 else 'OFF'}\n"
+        f"Circuit Breaker: disabled\n"
         f"Last Update: {last}"
     )
 

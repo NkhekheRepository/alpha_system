@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 import numpy as np
 import requests
+from rate_limiter import rate_limited_request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'nkhekhe_quant_core'))
@@ -107,7 +108,7 @@ def check_commands(state):
 
 def get_price(symbol):
     try:
-        r = requests.get(f"{API}/ticker/price", params={'symbol': symbol}, timeout=10)
+        r = rate_limited_request('GET', f"{API}/ticker/price", params={'symbol': symbol}, timeout=10)
         return float(r.json()['price'])
     except Exception as e:
         print(f"  ERROR: {symbol} price fetch failed: {e}")

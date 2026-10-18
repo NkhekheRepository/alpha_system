@@ -61,7 +61,7 @@ def main():
     df = pd.read_csv(FEATURE_FILE)
     print(f"Loaded {len(df):,} samples")
 
-    exclude = ['time_idx', 'symbol', 'direction', 'entry_price', 'label', 'barrier_bar']
+    exclude = ['time_idx', 'symbol', 'direction', 'entry_price', 'label', 'barrier_bar', 'open_time']
     feat_cols = [c for c in df.columns if c not in exclude]
 
     X = df[feat_cols].values.astype(np.float32)

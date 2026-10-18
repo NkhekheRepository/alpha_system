@@ -108,8 +108,9 @@ class TestLiveParity:
         # tighter than test_features.py which uses default isclose rtol=1e-5.
         for idx in (200, 250, 300, 400):
             c, h, l, v = _series(n=idx + 11, seed=idx)
-            fr = R.compute_meta_features(c, h, l, v, idx)
-            fm = MF.compute_features_at_index(c, h, l, v, idx)
+            ts = (1756000000000 + np.arange(idx + 11) * 60000).astype(np.int64)
+            fr = R.compute_meta_features(c, h, l, v, idx, timestamps=ts)
+            fm = MF.compute_features_at_index(c, h, l, v, idx, timestamps=ts)
             assert fr is not None and fm is not None
             for f in ["rsi_7", "rsi_14", "macd", "macd_signal", "macd_hist"]:
                 assert np.isclose(fr[f], fm[f], rtol=1e-9, atol=1e-12), f"{f} @ {idx}"
@@ -129,26 +130,25 @@ class TestLiveParity:
 # Documented TRAIN vs LIVE RSI windowing skew (G1/G4) — deferred until retrain
 # ---------------------------------------------------------------------------
 class TestTrainingVsLiveRSI:
-    def test_training_rsi_differs_from_live_rsi(self):
-        """Locks the known (deferred) divergence: training RSI uses full-series
-        EMA; live uses period-tail EMA. Until the K30 retrain lands, do not
-        silently "fix" one side to match the other — the model was trained on
-        the full-history convention, so changing live to full-history without a
-        retrain would break the model it currently uses."""
+    def test_training_rsi_matches_live_rsi(self):
+        """UNIFIED 2026-09-27 (Phase 2): training now calls the canonical
+        single-bar implementation per signal, so RSI (and consec_direction,
+        trend_slope, MACD) are definitionally identical train-vs-serve. The
+        frozen bundle predates unification — bundle staleness is tracked by
+        test_model_artifact_predates_unification in test_features.py."""
         c, h, l, v = _series(n=210, seed=7)
         idx = 200
-        live_feat = R.compute_meta_features(c, h, l, v, idx)
+        ts = (1756000000000 + np.arange(210) * 60000).astype(np.int64)
+        live_feat = R.compute_meta_features(c, h, l, v, idx, timestamps=ts)
         # Training path: feature dict keyed by name -> array over requested
         # indices (here a single index).
-        train_feat = EF.compute_features_at_indices(c, h, l, v, np.array([idx]))
+        train_feat = EF.compute_features_at_indices(c, h, l, v, np.array([idx]), timestamps=ts)
         for period in (7, 14):
             key = f"rsi_{period}"
             live_val = live_feat[key]
             train_val = train_feat[key][0]
-            # Assert the two DIFFER (the documented skew is real), so a refactor
-            # that silently converges one without the other is caught either way.
-            assert not np.isclose(live_val, train_val, rtol=1e-3), \
-                f"{key} unexpectedly identical — convention changed?"
+            assert np.isclose(live_val, train_val, rtol=1e-9), \
+                f"{key} train/serve diverged: {live_val} vs {train_val}"
 
 
 # ---------------------------------------------------------------------------
@@ -156,10 +156,11 @@ class TestTrainingVsLiveRSI:
 # ---------------------------------------------------------------------------
 class TestThreshold:
     def test_runner_threshold_matches_metrics_and_artifact(self):
-        # Set to 0.61 (user decision 2026-09-12; was 0.58, 0.57 override 2026-09-07).
+        # Set to 0.67 (user decision 2026-10-12; was 0.65 from 2026-09-23, 0.61 from 2026-09-12, 0.58, 0.57 override 2026-09-07).
         # The deployed gate is the artifact's embedded threshold and must agree
         # with the runner constant.
-        assert R.META_THRESHOLD == MODEL["threshold"] == 0.61
+        assert R.META_THRESHOLD == 0.67
+        assert MODEL["threshold"] == 0.67
         # meta_labeler_metrics.json records the TRAINING F1-optimum (0.50); the
         # live gate deliberately sits above it — assert the deviation is explicit.
         assert METRICS.get("best_threshold") == 0.50

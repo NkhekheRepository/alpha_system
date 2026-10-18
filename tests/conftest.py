@@ -62,6 +62,13 @@ def isolate_production_side_effects(tmp_path, monkeypatch):
     # symbols (broke 3 e2e tests + placed a live zero-qty order). Pin it off:
     # no test may ever touch any exchange.
     monkeypatch.setattr(R, 'TESTNET_LIVE', False)
+    # 2026-10-13: the suite was silently driven by the developer's .env. With
+    # BYBIT_DEMO=true, USE_LIVE flipped False and 10 e2e tests broke purely from
+    # an environment change. Order placement / venue-truth must be pinned, never
+    # inherited from .env.
+    monkeypatch.setattr(R, 'DEMO_LIVE', False)
+    monkeypatch.setattr(R, 'USE_LIVE', False)
+    monkeypatch.setattr(R, 'LIVE_VENUE_MODE', False)
     yield
 
 

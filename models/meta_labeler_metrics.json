@@ -1,215 +1,111 @@
 {
   "oof_metrics": {
-    "oof_auc": 0.5715277112007783,
-    "oof_accuracy": 0.5281368661070039,
-    "oof_precision": 0.3005005219346377,
-    "oof_recall": 0.6008027113806635,
-    "oof_n_samples": 854324,
-    "oof_n_positive": 224240,
-    "oof_n_negative": 630084
+    "oof_auc": 0.6007337586637157,
+    "oof_accuracy": 0.774537086040707,
+    "oof_precision": 0.3257201203783319,
+    "oof_recall": 0.048264823456337896,
+    "oof_n_samples": 585746
   },
   "fold_metrics": [
     {
-      "fold0_auc": 0.5656197776423306,
-      "fold0_accuracy": 0.4978520928925929,
-      "fold0_precision": 0.2959697607388273,
-      "fold0_recall": 0.661171018625791,
-      "fold0_n_samples": 170864,
-      "fold0_n_positive": 44884,
-      "fold0_n_negative": 125980,
-      "best_threshold": 0.5,
-      "best_f1_train": 0.41585823356145313
+      "fold0_auc": 0.5921944127850318,
+      "fold0_accuracy": 0.8118805965053052,
+      "fold0_precision": 0.31726283048211507,
+      "fold0_recall": 0.009356510571939642,
+      "fold0_n_samples": 117149
     },
     {
-      "fold1_auc": 0.5769561797818535,
-      "fold1_accuracy": 0.544304241970222,
-      "fold1_precision": 0.31166979008285894,
-      "fold1_recall": 0.5760374686853283,
-      "fold1_n_samples": 170864,
-      "fold1_n_positive": 45905,
-      "fold1_n_negative": 124959,
-      "best_threshold": 0.5,
-      "best_f1_train": 0.41162507766545997
+      "fold1_auc": 0.552098209024085,
+      "fold1_accuracy": 0.7911207095237689,
+      "fold1_precision": 0.31437699680511183,
+      "fold1_recall": 0.020595253045334674,
+      "fold1_n_samples": 117149
     },
     {
-      "fold2_auc": 0.5683170576408056,
-      "fold2_accuracy": 0.5153104223241877,
-      "fold2_precision": 0.3012160997563545,
-      "fold2_recall": 0.6229179959955115,
-      "fold2_n_samples": 170864,
-      "fold2_n_positive": 45449,
-      "fold2_n_negative": 125415,
-      "best_threshold": 0.5,
-      "best_f1_train": 0.4110458966366181
+      "fold2_auc": 0.5910457144081275,
+      "fold2_accuracy": 0.7982910652246284,
+      "fold2_precision": 0.25823591923485656,
+      "fold2_recall": 0.021390845070422534,
+      "fold2_n_samples": 117149
     },
     {
-      "fold3_auc": 0.5800539077153096,
-      "fold3_accuracy": 0.5292923026500609,
-      "fold3_precision": 0.29691742710883595,
-      "fold3_recall": 0.6073664321974095,
-      "fold3_n_samples": 170864,
-      "fold3_n_positive": 43929,
-      "fold3_n_negative": 126935,
-      "best_threshold": 0.5,
-      "best_f1_train": 0.415253704983207
+      "fold3_auc": 0.6020216133360419,
+      "fold3_accuracy": 0.7518971566125191,
+      "fold3_precision": 0.3308270676691729,
+      "fold3_recall": 0.05771543086172345,
+      "fold3_n_samples": 117149
     },
     {
-      "fold4_auc": 0.5691911360898699,
-      "fold4_accuracy": 0.553924666994405,
-      "fold4_precision": 0.29749411008781323,
-      "fold4_recall": 0.5357701994418351,
-      "fold4_n_samples": 170868,
-      "fold4_n_positive": 44073,
-      "fold4_n_negative": 126795,
-      "best_threshold": 0.5,
-      "best_f1_train": 0.4167703678650665
+      "fold4_auc": 0.614445856606093,
+      "fold4_accuracy": 0.7194963721724285,
+      "fold4_precision": 0.3386433710174717,
+      "fold4_recall": 0.110864371992867,
+      "fold4_n_samples": 117150
     }
   ],
+  "threshold": 0.65,
   "best_threshold": 0.5,
-  "feature_importance": [
-    {
-      "feature": "atr_14",
-      "importance": 0.22804771127614806
-    },
-    {
-      "feature": "bb_width",
-      "importance": 0.12533938602306038
-    },
-    {
-      "feature": "vol_50",
-      "importance": 0.08943722927134988
-    },
-    {
-      "feature": "range_ratio",
-      "importance": 0.06344829071319485
-    },
-    {
-      "feature": "vol_20",
-      "importance": 0.06137806826340567
-    },
-    {
-      "feature": "price_vs_ma100",
-      "importance": 0.060680905531820754
-    },
-    {
-      "feature": "trend_slope",
-      "importance": 0.05626180511231463
-    },
-    {
-      "feature": "vol_10",
-      "importance": 0.05080954541862513
-    },
-    {
-      "feature": "ret_50",
-      "importance": 0.04312353776339715
-    },
-    {
-      "feature": "price_vs_ma200",
-      "importance": 0.03689946290066931
-    },
-    {
-      "feature": "hour_sin",
-      "importance": 0.028554708810840126
-    },
-    {
-      "feature": "ma100_ma50_cross",
-      "importance": 0.027807386743670313
-    },
-    {
-      "feature": "macd_signal",
-      "importance": 0.023156998621180043
-    },
-    {
-      "feature": "hour_cos",
-      "importance": 0.018752985463413006
-    },
-    {
-      "feature": "macd",
-      "importance": 0.013825727923813189
-    },
-    {
-      "feature": "price_vs_ma50",
-      "importance": 0.01255392153503525
-    },
-    {
-      "feature": "ma50_ma20_cross",
-      "importance": 0.01254958649287313
-    },
-    {
-      "feature": "dow_sin",
-      "importance": 0.009630241072879504
-    },
-    {
-      "feature": "ret_20",
-      "importance": 0.00663681863418783
-    },
-    {
-      "feature": "dow_cos",
-      "importance": 0.004465921441968265
-    },
-    {
-      "feature": "ret_10",
-      "importance": 0.003517374636712732
-    },
-    {
-      "feature": "price_vs_ma20",
-      "importance": 0.0034674283327974912
-    },
-    {
-      "feature": "ret_5",
-      "importance": 0.0034237332396849073
-    },
-    {
-      "feature": "macd_hist",
-      "importance": 0.0027542728853283275
-    },
-    {
-      "feature": "rsi_14",
-      "importance": 0.0025439912670691665
-    },
-    {
-      "feature": "vol_ratio_20",
-      "importance": 0.002110014714745035
-    },
-    {
-      "feature": "vol_ratio_10",
-      "importance": 0.0018170481732288277
-    },
-    {
-      "feature": "rsi_7",
-      "importance": 0.0013822460794091647
-    },
-    {
-      "feature": "vol_ratio_50",
-      "importance": 0.0013478307350775975
-    },
-    {
-      "feature": "vol_spike",
-      "importance": 0.0012987067945441245
-    },
-    {
-      "feature": "bb_pos",
-      "importance": 0.0009568947415099631
-    },
-    {
-      "feature": "momentum_accel",
-      "importance": 0.0009085841976937589
-    },
-    {
-      "feature": "close_position",
-      "importance": 0.0006291666455453586
-    },
-    {
-      "feature": "ll_streak_5",
-      "importance": 0.0003524463328938012
-    },
-    {
-      "feature": "hh_streak_5",
-      "importance": 8.548070036126733e-05
-    },
-    {
-      "feature": "consec_direction",
-      "importance": 4.4541509551988676e-05
-    }
-  ]
+  "n_samples": 585746,
+  "coverage": {
+    "TRIAUSDT": 152591,
+    "QUSDT": 102930,
+    "MAGMAUSDT": 152319,
+    "TRADOORUSDT": 110255,
+    "APRUSDT": 120610,
+    "UAIUSDT": 156261,
+    "DOODUSDT": 50049,
+    "BULLAUSDT": 124599,
+    "JCTUSDT": 161868,
+    "ZECUSDT": 77935,
+    "RAYSOLUSDT": 41953,
+    "XRPUSDT": 16488,
+    "BTCUSDT": 6195,
+    "ETHUSDT": 14409,
+    "SOLUSDT": 19465,
+    "KOMAUSDT": 91035,
+    "VTHOUSDT": 21931,
+    "IOSTUSDT": 30803,
+    "BEATUSDT": 198934,
+    "OPENAIUSDT": 11879,
+    "SNXUSDT": 42622,
+    "SUIUSDT": 35426,
+    "XLMUSDT": 38461,
+    "PUMPUSDT": 87348,
+    "1000PEPEUSDT": 40350,
+    "BMTUSDT": 57226,
+    "EIGENUSDT": 79672,
+    "HEIUSDT": 115531,
+    "LINKUSDT": 20591,
+    "RENDERUSDT": 47169,
+    "ROSEUSDT": 46323,
+    "XVGUSDT": 60121,
+    "ANTHROPICUSDT": 9066,
+    "HYPEUSDT": 46896,
+    "CRVUSDT": 50704,
+    "DASHUSDT": 60672,
+    "ARBUSDT": 51692,
+    "INJUSDT": 61586,
+    "DOGEUSDT": 20575,
+    "UNIUSDT": 48545,
+    "JUPUSDT": 58375,
+    "XMRUSDT": 38393,
+    "TAOUSDT": 54434,
+    "REZUSDT": 63237,
+    "FLOCKUSDT": 75361,
+    "ZESTUSDT": 54168,
+    "PONSUSDT": 8610,
+    "MARSCOINUSDT": 15816,
+    "PAXGUSDT": 1875,
+    "FILUSDT": 42821,
+    "MTLUSDT": 19562,
+    "ARKUSDT": 27913,
+    "AINUSDT": 114233,
+    "POWERUSDT": 93553,
+    "GUSDT": 49279,
+    "MYXUSDT": 121788,
+    "EVAAUSDT": 142080,
+    "ONEUSDT": 62784,
+    "NEARUSDT": 71912,
+    "STRKUSDT": 49718
+  }
 }

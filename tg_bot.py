@@ -18,6 +18,7 @@ from notify import (
     format_status_dashboard, generate_equity_chart, generate_trade_chart,
     send_message, notify_daily_summary
 )
+from rate_limiter import rate_limited_request
 import analytics as vis
 
 DATA_DIR = Path(__file__).resolve().parent / 'dry_data'
@@ -53,7 +54,7 @@ def get_prices():
     prices = {}
     for sym in ['BTCUSDT', 'ETHUSDT']:
         try:
-            r = requests.get(f"{API}/ticker/price", params={'symbol': sym}, timeout=5)
+            r = rate_limited_request('GET', f"{API}/ticker/price", params={'symbol': sym}, timeout=5)
             prices[sym] = float(r.json()['price'])
         except Exception:
             pass

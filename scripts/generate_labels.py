@@ -91,6 +91,9 @@ def compute_labels_vectorized(closes, highs, lows, k=K, h=H, tp=TP_PCT, sl=SL_PC
 
 
 def main():
+    missing = [sym for sym in HOLDINGS if not (KLINE_DIR / f"{sym}_1m.csv").exists()]
+    if missing:
+        raise FileNotFoundError(f"missing kline data for configured assets: {', '.join(missing)}")
     all_signals = []
 
     for sym in HOLDINGS:

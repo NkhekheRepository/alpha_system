@@ -8,6 +8,7 @@ from collections import defaultdict
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notify import send_message
 from audit import log_event
+from rate_limiter import rate_limited_request
 
 PAPER_STATE = Path('/home/nkhekhe/alpha_system/dry_data/alpha3_state.json')
 drift_counts = defaultdict(int)
@@ -30,7 +31,7 @@ def get_demo():
         base = BINANCE_DEMO_FAPI_BASE
         signed = sign_query({'timestamp': 0})  # server-synced timestamp
         h = {'X-MBX-APIKEY': BINANCE_DEMO_API_KEY}
-        r = requests.get(f'{base}/fapi/v2/positionRisk', params=signed, headers=h, timeout=10)
+        r = rate_limited_request('GET', f'{base}/fapi/v2/positionRisk', weight=5, params=signed, headers=h, timeout=10)
         if r.status_code != 200:
             print(f"[reconcile] DEMO GET FAIL {r.status_code}: {r.text[:200]}")
             return {}, f"api {r.status_code}"
@@ -82,10 +83,10 @@ def check():
         drift_counts.clear()
 
 if __name__ == '__main__':
-    print("Reconcile daemon started: 2m poll, 2-cycle hysteresis, alert-only")
+    print("Reconcile daemon started: 5m poll, 2-cycle hysteresis, alert-only")
     while True:
         try:
             check()
         except Exception as e:
             print(f"reconcile error: {e}")
-        time.sleep(120)
+        time.sleep(300)

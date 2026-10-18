@@ -20,6 +20,7 @@ import hmac
 import hashlib
 import time
 import requests
+from rate_limiter import rate_limited_request
 from urllib.parse import urlencode
 from pathlib import Path
 
@@ -55,7 +56,18 @@ BINANCE_DEMO_API_KEY = os.environ.get('BINANCE_DEMO_API_KEY', '')
 BINANCE_DEMO_API_SECRET = os.environ.get('BINANCE_DEMO_API_SECRET', '')
 
 # Alpha 3 tradable universe — single source of truth
-ALPHA3_ASSETS = ['TRIAUSDT', 'QUSDT', 'MAGMAUSDT', 'TRADOORUSDT', 'APRUSDT', 'UAIUSDT', 'DOODUSDT', 'BULLAUSDT', 'JCTUSDT', 'ZECUSDT', 'RAYSOLUSDT', 'XRPUSDT', 'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'KOMAUSDT', 'VTHOUSDT', 'IOSTUSDT', 'BEATUSDT', 'OPENAIUSDT', 'SNXUSDT', 'SUIUSDT', 'XLMUSDT', 'PUMPUSDT', '1000PEPEUSDT', 'BMTUSDT', 'EIGENUSDT', 'HEIUSDT', 'LINKUSDT', 'RENDERUSDT', 'ROSEUSDT', 'XVGUSDT', 'ANTHROPICUSDT', 'HYPEUSDT', 'CRVUSDT', 'DASHUSDT', 'ARBUSDT', 'INJUSDT', 'DOGEUSDT', 'UNIUSDT', 'JUPUSDT', 'XMRUSDT', 'TAOUSDT', 'REZUSDT', 'FLOCKUSDT', 'ZESTUSDT', 'PONSUSDT', 'MARSCOINUSDT', 'PAXGUSDT', 'FILUSDT', 'MTLUSDT', 'ARKUSDT', 'AINUSDT', 'POWERUSDT']  # +6 verified TRADING on testnet 2026-09-14 (XAU->PAXG, BNCUBU->BNC excluded: BNC/CVC/BRU/BTW absent, LIT SETTLING)
+ALPHA3_ASSETS = [
+    'TRIAUSDT', 'QUSDT', 'MAGMAUSDT', 'TRADOORUSDT', 'APRUSDT', 'UAIUSDT',
+    'DOODUSDT', 'BULLAUSDT', 'JCTUSDT', 'ZECUSDT', 'RAYSOLUSDT', 'XRPUSDT',
+    'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'KOMAUSDT', 'VTHOUSDT', 'IOSTUSDT',
+    'BEATUSDT', 'OPENAIUSDT', 'SNXUSDT', 'SUIUSDT', 'XLMUSDT', 'PUMPUSDT',
+    '1000PEPEUSDT', 'BMTUSDT', 'EIGENUSDT', 'HEIUSDT', 'LINKUSDT', 'RENDERUSDT',
+    'ROSEUSDT', 'XVGUSDT', 'ANTHROPICUSDT', 'HYPEUSDT', 'CRVUSDT', 'DASHUSDT',
+    'ARBUSDT', 'INJUSDT', 'DOGEUSDT', 'UNIUSDT', 'JUPUSDT', 'XMRUSDT',
+    'TAOUSDT', 'REZUSDT', 'FLOCKUSDT', 'ZESTUSDT', 'PONSUSDT', 'MARSCOINUSDT',
+    'PAXGUSDT', 'FILUSDT', 'MTLUSDT', 'ARKUSDT', 'AINUSDT', 'POWERUSDT',
+    'GUSDT', 'MYXUSDT', 'EVAAUSDT', 'ONEUSDT', 'NEARUSDT', 'STRKUSDT',
+]
 ALPHA3_GROUP = 'pump'  # user-named universe group, surfaced in /status + dashboards
 
 # Live USDT-M Futures (real money)
@@ -112,7 +124,7 @@ def sync_binance_time():
     """Fetch Binance demo-fapi server time and cache the offset vs local clock."""
     global _SERVER_TIME_OFFSET_MS, _SERVER_TIME_SYNC_TS
     try:
-        r = requests.get(f"{BINANCE_DEMO_FAPI_BASE}/fapi/v1/time", timeout=5)
+        r = rate_limited_request('GET', f"{BINANCE_DEMO_FAPI_BASE}/fapi/v1/time", timeout=5)
         if r.status_code == 200:
             _SERVER_TIME_OFFSET_MS = int(r.json()["serverTime"]) - int(time.time() * 1000)
             _SERVER_TIME_SYNC_TS = int(time.time() * 1000)
@@ -131,7 +143,7 @@ def sync_testnet_time():
     """
     global _TN_TIME_OFFSET_MS, _TN_TIME_SYNC_TS
     try:
-        r = requests.get(f"{_TN_FAPI_BASE}/fapi/v1/time", timeout=5)
+        r = rate_limited_request('GET', f"{_TN_FAPI_BASE}/fapi/v1/time", timeout=5)
         if r.status_code == 200:
             _TN_TIME_OFFSET_MS = int(r.json()["serverTime"]) - int(time.time() * 1000)
             _TN_TIME_SYNC_TS = int(time.time() * 1000)

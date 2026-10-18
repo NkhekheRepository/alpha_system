@@ -5,470 +5,689 @@
     "TP_PCT": 0.03,
     "SL_PCT": -0.015,
     "FEE_RATE": 0.0005,
-    "n_assets": 33
+    "n_assets": 60
   },
   "signal_stats": {
-    "total_signals": 8343559,
-    "labeled_tp_sl": 2344008,
-    "timeouts": 5999551,
-    "timeout_rate_population": 0.7191,
-    "base_wr": 0.2469
+    "total_signals": 14732848,
+    "labeled_tp_sl": 3851626,
+    "timeouts": 10881222,
+    "timeout_rate_population": 0.7386,
+    "base_wr": 0.2342
   },
   "per_symbol": {
     "TRIAUSDT": {
-      "n": 151603,
-      "wr": 0.2680949585430367,
-      "mean_prob": 0.5132833838024395
+      "n": 152591,
+      "wr": 0.2673683244752312,
+      "mean_prob": 0.5296282929624426
     },
     "QUSDT": {
-      "n": 101588,
-      "wr": 0.24479269205024215,
-      "mean_prob": 0.48484815375064727
+      "n": 102930,
+      "wr": 0.243748178373652,
+      "mean_prob": 0.4917710641136137
     },
     "MAGMAUSDT": {
-      "n": 151753,
-      "wr": 0.28564179950313995,
-      "mean_prob": 0.5155413792864612
+      "n": 152319,
+      "wr": 0.2854338592033824,
+      "mean_prob": 0.5326171818816278
     },
     "TRADOORUSDT": {
-      "n": 109222,
-      "wr": 0.25287945651974875,
-      "mean_prob": 0.49952467934985084
+      "n": 110255,
+      "wr": 0.25189787311233053,
+      "mean_prob": 0.5128374775933269
     },
     "APRUSDT": {
-      "n": 119098,
-      "wr": 0.2484340627046634,
-      "mean_prob": 0.5003408547120052
+      "n": 120610,
+      "wr": 0.24732609236381725,
+      "mean_prob": 0.5128596535919013
     },
     "UAIUSDT": {
-      "n": 154753,
-      "wr": 0.27450194826594637,
-      "mean_prob": 0.5121811772914822
+      "n": 156261,
+      "wr": 0.2734143516296453,
+      "mean_prob": 0.5280949607873089
     },
     "DOODUSDT": {
-      "n": 45302,
-      "wr": 0.2211822877577149,
-      "mean_prob": 0.4495990284369652
+      "n": 50049,
+      "wr": 0.21570860556654478,
+      "mean_prob": 0.4435956382958067
     },
     "BULLAUSDT": {
-      "n": 123808,
-      "wr": 0.2815165417420522,
-      "mean_prob": 0.5132451825530929
+      "n": 124599,
+      "wr": 0.28137464987680477,
+      "mean_prob": 0.5299798031303673
     },
     "JCTUSDT": {
-      "n": 160616,
-      "wr": 0.2861234248144643,
-      "mean_prob": 0.5147093619832032
+      "n": 161868,
+      "wr": 0.2856030839943658,
+      "mean_prob": 0.5312522182802292
     },
     "ZECUSDT": {
-      "n": 77904,
-      "wr": 0.21829431094680632,
-      "mean_prob": 0.4699567617508375
+      "n": 77935,
+      "wr": 0.21822031179829346,
+      "mean_prob": 0.4747286285936865
     },
     "RAYSOLUSDT": {
-      "n": 39984,
-      "wr": 0.2192376950780312,
-      "mean_prob": 0.45918029655279985
+      "n": 41953,
+      "wr": 0.21650418325268753,
+      "mean_prob": 0.45487703578430777
     },
     "XRPUSDT": {
       "n": 16488,
       "wr": 0.1819505094614265,
-      "mean_prob": 0.4361863718999061
+      "mean_prob": 0.4323230448310532
     },
     "BTCUSDT": {
       "n": 6195,
       "wr": 0.08878127522195318,
-      "mean_prob": 0.40615441383941886
+      "mean_prob": 0.3816212752974763
     },
     "ETHUSDT": {
       "n": 14409,
       "wr": 0.20161010479561386,
-      "mean_prob": 0.41229717510879016
+      "mean_prob": 0.4001668212391756
     },
     "SOLUSDT": {
       "n": 19465,
       "wr": 0.16660673002825585,
-      "mean_prob": 0.42643491713729725
+      "mean_prob": 0.42012874112875254
     },
     "KOMAUSDT": {
-      "n": 89577,
-      "wr": 0.27913415274010067,
-      "mean_prob": 0.4919657360132498
+      "n": 91035,
+      "wr": 0.27751963530510243,
+      "mean_prob": 0.5023764035757419
     },
     "VTHOUSDT": {
-      "n": 20179,
-      "wr": 0.18950393973933297,
-      "mean_prob": 0.4500861538643181
+      "n": 21931,
+      "wr": 0.1879531257124618,
+      "mean_prob": 0.44457235536706935
     },
     "IOSTUSDT": {
-      "n": 26636,
-      "wr": 0.2279246133053011,
-      "mean_prob": 0.47316007830505463
+      "n": 30803,
+      "wr": 0.2152712398143038,
+      "mean_prob": 0.46650506275879794
     },
     "BEATUSDT": {
-      "n": 198906,
-      "wr": 0.30409339084793824,
-      "mean_prob": 0.5497534084739192
+      "n": 198934,
+      "wr": 0.30408075039963,
+      "mean_prob": 0.5788252983528777
     },
     "OPENAIUSDT": {
-      "n": 10206,
-      "wr": 0.21183617479913777,
-      "mean_prob": 0.4259922574049406
+      "n": 11879,
+      "wr": 0.21323343715800994,
+      "mean_prob": 0.40823044101661843
     },
     "SNXUSDT": {
-      "n": 38990,
-      "wr": 0.1741472172351885,
-      "mean_prob": 0.4520655747528393
+      "n": 42622,
+      "wr": 0.1684576040542443,
+      "mean_prob": 0.4399409834234126
     },
     "SUIUSDT": {
       "n": 35426,
       "wr": 0.1623666233839553,
-      "mean_prob": 0.44110031855191534
+      "mean_prob": 0.435607352822874
     },
     "XLMUSDT": {
       "n": 38461,
       "wr": 0.21081095135331895,
-      "mean_prob": 0.47130735594455697
+      "mean_prob": 0.47737227546854955
     },
     "PUMPUSDT": {
-      "n": 87268,
-      "wr": 0.2025255534674795,
-      "mean_prob": 0.47466481493105567
+      "n": 87348,
+      "wr": 0.2024774465356963,
+      "mean_prob": 0.48134821260877886
     },
     "1000PEPEUSDT": {
       "n": 40350,
       "wr": 0.19784386617100372,
-      "mean_prob": 0.44552922161874825
+      "mean_prob": 0.44246592761672077
     },
     "BMTUSDT": {
-      "n": 54442,
-      "wr": 0.2099114654127328,
-      "mean_prob": 0.479759318300719
+      "n": 57226,
+      "wr": 0.2057106909446755,
+      "mean_prob": 0.4838033669446657
     },
     "EIGENUSDT": {
-      "n": 78978,
-      "wr": 0.19516827470941275,
-      "mean_prob": 0.47015916199726676
+      "n": 79672,
+      "wr": 0.19452254242393816,
+      "mean_prob": 0.47276608183681235
     },
     "HEIUSDT": {
-      "n": 115151,
-      "wr": 0.2790423009787149,
-      "mean_prob": 0.5144048484707688
+      "n": 115531,
+      "wr": 0.2787563511092261,
+      "mean_prob": 0.5315150205069065
     },
     "LINKUSDT": {
       "n": 20591,
       "wr": 0.15560196202224272,
-      "mean_prob": 0.4217853478256524
+      "mean_prob": 0.41023365207887813
     },
     "RENDERUSDT": {
-      "n": 46832,
-      "wr": 0.1625384352579433,
-      "mean_prob": 0.4521728265527512
+      "n": 47169,
+      "wr": 0.16216158917933388,
+      "mean_prob": 0.4524011108569709
     },
     "ROSEUSDT": {
-      "n": 42503,
-      "wr": 0.15904759664023715,
-      "mean_prob": 0.44190435059381794
+      "n": 46323,
+      "wr": 0.15396239449085766,
+      "mean_prob": 0.4329826451602341
     },
     "XVGUSDT": {
-      "n": 57117,
-      "wr": 0.20435246949244534,
-      "mean_prob": 0.4574283799071657
+      "n": 60121,
+      "wr": 0.20170988506511867,
+      "mean_prob": 0.45288315785033356
     },
     "ANTHROPICUSDT": {
-      "n": 8141,
-      "wr": 0.18879744503132292,
-      "mean_prob": 0.43484400600830897
+      "n": 9066,
+      "wr": 0.18243988528568278,
+      "mean_prob": 0.4192222877663883
+    },
+    "HYPEUSDT": {
+      "n": 46896,
+      "wr": 0.14367963152507676,
+      "mean_prob": 0.4536426457642247
+    },
+    "CRVUSDT": {
+      "n": 50704,
+      "wr": 0.15610208267592302,
+      "mean_prob": 0.4495523348841238
+    },
+    "DASHUSDT": {
+      "n": 60672,
+      "wr": 0.2209915611814346,
+      "mean_prob": 0.4830265495339563
+    },
+    "ARBUSDT": {
+      "n": 51692,
+      "wr": 0.19569759343805618,
+      "mean_prob": 0.46310893874255876
+    },
+    "INJUSDT": {
+      "n": 61586,
+      "wr": 0.18426265709739226,
+      "mean_prob": 0.4733584740100839
+    },
+    "DOGEUSDT": {
+      "n": 20575,
+      "wr": 0.17020656136087484,
+      "mean_prob": 0.4159046118990855
+    },
+    "UNIUSDT": {
+      "n": 48545,
+      "wr": 0.18749613760428469,
+      "mean_prob": 0.45075080035057424
+    },
+    "JUPUSDT": {
+      "n": 58375,
+      "wr": 0.19974304068522483,
+      "mean_prob": 0.4535982960302378
+    },
+    "XMRUSDT": {
+      "n": 38393,
+      "wr": 0.14372411637538093,
+      "mean_prob": 0.45145374855384257
+    },
+    "TAOUSDT": {
+      "n": 54434,
+      "wr": 0.17867509277289928,
+      "mean_prob": 0.4627719997086589
+    },
+    "REZUSDT": {
+      "n": 63237,
+      "wr": 0.20658791530274997,
+      "mean_prob": 0.4547786061284399
+    },
+    "FLOCKUSDT": {
+      "n": 75361,
+      "wr": 0.21670360000530778,
+      "mean_prob": 0.47679876113187764
+    },
+    "ZESTUSDT": {
+      "n": 54168,
+      "wr": 0.24811696942844483,
+      "mean_prob": 0.491283166283123
+    },
+    "PONSUSDT": {
+      "n": 8610,
+      "wr": 0.35772357723577236,
+      "mean_prob": 0.6047961312432707
+    },
+    "MARSCOINUSDT": {
+      "n": 15816,
+      "wr": 0.328085483055134,
+      "mean_prob": 0.6234471909641742
+    },
+    "PAXGUSDT": {
+      "n": 1875,
+      "wr": 0.1168,
+      "mean_prob": 0.37520239069275824
+    },
+    "FILUSDT": {
+      "n": 42821,
+      "wr": 0.20884612690035262,
+      "mean_prob": 0.44506623031682824
+    },
+    "MTLUSDT": {
+      "n": 19562,
+      "wr": 0.15540333299253656,
+      "mean_prob": 0.42098521516981513
+    },
+    "ARKUSDT": {
+      "n": 27913,
+      "wr": 0.21348475620678536,
+      "mean_prob": 0.43648863083896483
+    },
+    "AINUSDT": {
+      "n": 114233,
+      "wr": 0.24984899284795112,
+      "mean_prob": 0.506745912778683
+    },
+    "POWERUSDT": {
+      "n": 93553,
+      "wr": 0.2559511720628948,
+      "mean_prob": 0.49451288969847584
+    },
+    "GUSDT": {
+      "n": 49279,
+      "wr": 0.2035552669494105,
+      "mean_prob": 0.48087136293310956
+    },
+    "MYXUSDT": {
+      "n": 121788,
+      "wr": 0.24477781062173612,
+      "mean_prob": 0.5161537710728612
+    },
+    "EVAAUSDT": {
+      "n": 142080,
+      "wr": 0.28168637387387385,
+      "mean_prob": 0.5306485735234602
+    },
+    "ONEUSDT": {
+      "n": 62784,
+      "wr": 0.2104039245667686,
+      "mean_prob": 0.4944351197139272
+    },
+    "NEARUSDT": {
+      "n": 71912,
+      "wr": 0.19261041272666593,
+      "mean_prob": 0.49880898738822643
+    },
+    "STRKUSDT": {
+      "n": 49718,
+      "wr": 0.1877589605374311,
+      "mean_prob": 0.4478977347328436
     }
   },
   "best_threshold": {
-    "threshold": 0.72,
-    "precision": 0.9048,
+    "threshold": 0.79,
+    "precision": 1.0,
     "recall": 0.0,
     "selection_rate": 0.0,
-    "n_selected": 21,
-    "pnl_per_trade_pct": 2.5214,
-    "timeout_rate_est": 0.4818,
-    "exp_return_per_trade_pct": 1.3058,
-    "trades_per_day_est": 415.6,
-    "daily_expected_pct": 542.6349
+    "n_selected": 32,
+    "pnl_per_trade_pct": 2.95,
+    "timeout_rate_est": 0.4173,
+    "exp_return_per_trade_pct": 1.7182,
+    "trades_per_day_est": 378.7,
+    "daily_expected_pct": 650.756
   },
   "sweep": [
     {
       "threshold": 0.5,
-      "precision": 0.3002,
-      "recall": 0.6161,
-      "selection_rate": 0.5068,
-      "n_selected": 1166716,
-      "pnl_per_trade_pct": -0.1991,
-      "timeout_rate_est": 0.7191,
-      "exp_return_per_trade_pct": -0.0572,
+      "precision": 0.3084,
+      "recall": 0.6547,
+      "selection_rate": 0.4973,
+      "n_selected": 1914142,
+      "pnl_per_trade_pct": -0.1624,
+      "timeout_rate_est": 0.7386,
+      "exp_return_per_trade_pct": -0.0438,
       "trades_per_day_est": 598.4,
-      "daily_expected_pct": -34.2451
+      "daily_expected_pct": -26.1946
     },
     {
       "threshold": 0.51,
-      "precision": 0.305,
-      "recall": 0.5704,
-      "selection_rate": 0.4619,
-      "n_selected": 1063334,
-      "pnl_per_trade_pct": -0.1777,
-      "timeout_rate_est": 0.7083,
-      "exp_return_per_trade_pct": -0.0531,
+      "precision": 0.3126,
+      "recall": 0.6189,
+      "selection_rate": 0.4638,
+      "n_selected": 1785164,
+      "pnl_per_trade_pct": -0.1435,
+      "timeout_rate_est": 0.7275,
+      "exp_return_per_trade_pct": -0.0404,
       "trades_per_day_est": 586.7,
-      "daily_expected_pct": -31.1555
+      "daily_expected_pct": -23.7046
     },
     {
       "threshold": 0.52,
-      "precision": 0.3102,
-      "recall": 0.5215,
-      "selection_rate": 0.4151,
-      "n_selected": 955476,
-      "pnl_per_trade_pct": -0.1539,
-      "timeout_rate_est": 0.6975,
-      "exp_return_per_trade_pct": -0.0478,
+      "precision": 0.3166,
+      "recall": 0.5823,
+      "selection_rate": 0.4308,
+      "n_selected": 1658201,
+      "pnl_per_trade_pct": -0.1253,
+      "timeout_rate_est": 0.7164,
+      "exp_return_per_trade_pct": -0.0368,
       "trades_per_day_est": 575.4,
-      "daily_expected_pct": -27.5101
+      "daily_expected_pct": -21.1952
     },
     {
       "threshold": 0.53,
-      "precision": 0.3152,
-      "recall": 0.4714,
-      "selection_rate": 0.3693,
-      "n_selected": 850021,
-      "pnl_per_trade_pct": -0.1314,
-      "timeout_rate_est": 0.6867,
-      "exp_return_per_trade_pct": -0.0424,
+      "precision": 0.3208,
+      "recall": 0.5457,
+      "selection_rate": 0.3984,
+      "n_selected": 1533555,
+      "pnl_per_trade_pct": -0.1064,
+      "timeout_rate_est": 0.7053,
+      "exp_return_per_trade_pct": -0.0326,
       "trades_per_day_est": 564.5,
-      "daily_expected_pct": -23.9408
+      "daily_expected_pct": -18.4149
     },
     {
       "threshold": 0.54,
-      "precision": 0.32,
-      "recall": 0.4199,
-      "selection_rate": 0.3241,
-      "n_selected": 745999,
-      "pnl_per_trade_pct": -0.1102,
-      "timeout_rate_est": 0.6759,
-      "exp_return_per_trade_pct": -0.0369,
+      "precision": 0.3249,
+      "recall": 0.5087,
+      "selection_rate": 0.3668,
+      "n_selected": 1411798,
+      "pnl_per_trade_pct": -0.0882,
+      "timeout_rate_est": 0.6943,
+      "exp_return_per_trade_pct": -0.0282,
       "trades_per_day_est": 554.1,
-      "daily_expected_pct": -20.4551
+      "daily_expected_pct": -15.6284
     },
     {
       "threshold": 0.55,
-      "precision": 0.3255,
-      "recall": 0.3647,
-      "selection_rate": 0.2768,
-      "n_selected": 637069,
-      "pnl_per_trade_pct": -0.0854,
-      "timeout_rate_est": 0.6651,
-      "exp_return_per_trade_pct": -0.0298,
+      "precision": 0.3289,
+      "recall": 0.4715,
+      "selection_rate": 0.3359,
+      "n_selected": 1292763,
+      "pnl_per_trade_pct": -0.0702,
+      "timeout_rate_est": 0.6832,
+      "exp_return_per_trade_pct": -0.0235,
       "trades_per_day_est": 544.0,
-      "daily_expected_pct": -16.2157
+      "daily_expected_pct": -12.7614
     },
     {
       "threshold": 0.56,
-      "precision": 0.3316,
-      "recall": 0.3081,
-      "selection_rate": 0.2294,
-      "n_selected": 528135,
-      "pnl_per_trade_pct": -0.0577,
-      "timeout_rate_est": 0.6543,
-      "exp_return_per_trade_pct": -0.0211,
+      "precision": 0.3332,
+      "recall": 0.4346,
+      "selection_rate": 0.3055,
+      "n_selected": 1175903,
+      "pnl_per_trade_pct": -0.0505,
+      "timeout_rate_est": 0.6721,
+      "exp_return_per_trade_pct": -0.0178,
       "trades_per_day_est": 534.3,
-      "daily_expected_pct": -11.2872
+      "daily_expected_pct": -9.4863
     },
     {
       "threshold": 0.57,
-      "precision": 0.3383,
-      "recall": 0.2582,
-      "selection_rate": 0.1885,
-      "n_selected": 433803,
-      "pnl_per_trade_pct": -0.0276,
-      "timeout_rate_est": 0.6436,
-      "exp_return_per_trade_pct": -0.011,
+      "precision": 0.3377,
+      "recall": 0.3974,
+      "selection_rate": 0.2756,
+      "n_selected": 1060859,
+      "pnl_per_trade_pct": -0.0301,
+      "timeout_rate_est": 0.661,
+      "exp_return_per_trade_pct": -0.0114,
       "trades_per_day_est": 524.9,
-      "daily_expected_pct": -5.7708
+      "daily_expected_pct": -5.9887
     },
     {
       "threshold": 0.58,
-      "precision": 0.3442,
-      "recall": 0.2145,
-      "selection_rate": 0.1539,
-      "n_selected": 354272,
-      "pnl_per_trade_pct": -0.0012,
-      "timeout_rate_est": 0.6328,
-      "exp_return_per_trade_pct": -0.0016,
+      "precision": 0.3423,
+      "recall": 0.3597,
+      "selection_rate": 0.2461,
+      "n_selected": 947261,
+      "pnl_per_trade_pct": -0.0095,
+      "timeout_rate_est": 0.6499,
+      "exp_return_per_trade_pct": -0.0045,
       "trades_per_day_est": 515.9,
-      "daily_expected_pct": -0.8114
+      "daily_expected_pct": -2.3105
     },
     {
       "threshold": 0.59,
-      "precision": 0.3503,
-      "recall": 0.1662,
-      "selection_rate": 0.1171,
-      "n_selected": 269637,
-      "pnl_per_trade_pct": 0.0265,
-      "timeout_rate_est": 0.622,
-      "exp_return_per_trade_pct": 0.0089,
+      "precision": 0.3471,
+      "recall": 0.322,
+      "selection_rate": 0.2173,
+      "n_selected": 836243,
+      "pnl_per_trade_pct": 0.0121,
+      "timeout_rate_est": 0.6389,
+      "exp_return_per_trade_pct": 0.0032,
       "trades_per_day_est": 507.1,
-      "daily_expected_pct": 4.5191
+      "daily_expected_pct": 1.6379
     },
     {
       "threshold": 0.6,
-      "precision": 0.3594,
-      "recall": 0.1058,
-      "selection_rate": 0.0727,
-      "n_selected": 167259,
-      "pnl_per_trade_pct": 0.0674,
-      "timeout_rate_est": 0.6112,
-      "exp_return_per_trade_pct": 0.0251,
+      "precision": 0.3528,
+      "recall": 0.284,
+      "selection_rate": 0.1886,
+      "n_selected": 725813,
+      "pnl_per_trade_pct": 0.0374,
+      "timeout_rate_est": 0.6278,
+      "exp_return_per_trade_pct": 0.0128,
       "trades_per_day_est": 498.7,
-      "daily_expected_pct": 12.5262
+      "daily_expected_pct": 6.38
     },
     {
       "threshold": 0.61,
-      "precision": 0.379,
-      "recall": 0.0556,
-      "selection_rate": 0.0362,
-      "n_selected": 83343,
-      "pnl_per_trade_pct": 0.1557,
-      "timeout_rate_est": 0.6004,
-      "exp_return_per_trade_pct": 0.0611,
+      "precision": 0.3591,
+      "recall": 0.2448,
+      "selection_rate": 0.1597,
+      "n_selected": 614794,
+      "pnl_per_trade_pct": 0.0658,
+      "timeout_rate_est": 0.6167,
+      "exp_return_per_trade_pct": 0.0241,
       "trades_per_day_est": 490.5,
-      "daily_expected_pct": 29.989
+      "daily_expected_pct": 11.8302
     },
     {
       "threshold": 0.62,
-      "precision": 0.4165,
-      "recall": 0.0186,
-      "selection_rate": 0.011,
-      "n_selected": 25338,
-      "pnl_per_trade_pct": 0.3244,
-      "timeout_rate_est": 0.5896,
-      "exp_return_per_trade_pct": 0.1321,
+      "precision": 0.3677,
+      "recall": 0.2034,
+      "selection_rate": 0.1296,
+      "n_selected": 498828,
+      "pnl_per_trade_pct": 0.1046,
+      "timeout_rate_est": 0.6056,
+      "exp_return_per_trade_pct": 0.0401,
       "trades_per_day_est": 482.6,
-      "daily_expected_pct": 63.7263
+      "daily_expected_pct": 19.3751
     },
     {
       "threshold": 0.63,
-      "precision": 0.4896,
-      "recall": 0.0024,
-      "selection_rate": 0.0012,
-      "n_selected": 2790,
-      "pnl_per_trade_pct": 0.6532,
-      "timeout_rate_est": 0.5788,
-      "exp_return_per_trade_pct": 0.2741,
+      "precision": 0.3807,
+      "recall": 0.1582,
+      "selection_rate": 0.0973,
+      "n_selected": 374698,
+      "pnl_per_trade_pct": 0.1631,
+      "timeout_rate_est": 0.5945,
+      "exp_return_per_trade_pct": 0.0651,
       "trades_per_day_est": 474.9,
-      "daily_expected_pct": 130.1598
+      "daily_expected_pct": 30.904
     },
     {
       "threshold": 0.64,
-      "precision": 0.6398,
-      "recall": 0.0004,
-      "selection_rate": 0.0002,
-      "n_selected": 372,
-      "pnl_per_trade_pct": 1.329,
-      "timeout_rate_est": 0.5681,
-      "exp_return_per_trade_pct": 0.573,
+      "precision": 0.401,
+      "recall": 0.1096,
+      "selection_rate": 0.064,
+      "n_selected": 246359,
+      "pnl_per_trade_pct": 0.2544,
+      "timeout_rate_est": 0.5835,
+      "exp_return_per_trade_pct": 0.1049,
       "trades_per_day_est": 467.5,
-      "daily_expected_pct": 267.8958
+      "daily_expected_pct": 49.0497
     },
     {
       "threshold": 0.65,
-      "precision": 0.6813,
-      "recall": 0.0002,
-      "selection_rate": 0.0001,
-      "n_selected": 160,
-      "pnl_per_trade_pct": 1.5156,
-      "timeout_rate_est": 0.5573,
-      "exp_return_per_trade_pct": 0.67,
+      "precision": 0.4349,
+      "recall": 0.064,
+      "selection_rate": 0.0345,
+      "n_selected": 132601,
+      "pnl_per_trade_pct": 0.407,
+      "timeout_rate_est": 0.5724,
+      "exp_return_per_trade_pct": 0.173,
       "trades_per_day_est": 460.3,
-      "daily_expected_pct": 308.4075
+      "daily_expected_pct": 79.6383
     },
     {
       "threshold": 0.66,
-      "precision": 0.7008,
-      "recall": 0.0002,
-      "selection_rate": 0.0001,
-      "n_selected": 127,
-      "pnl_per_trade_pct": 1.6035,
-      "timeout_rate_est": 0.5465,
-      "exp_return_per_trade_pct": 0.7262,
+      "precision": 0.4903,
+      "recall": 0.0308,
+      "selection_rate": 0.0147,
+      "n_selected": 56609,
+      "pnl_per_trade_pct": 0.6562,
+      "timeout_rate_est": 0.5613,
+      "exp_return_per_trade_pct": 0.2868,
       "trades_per_day_est": 453.3,
-      "daily_expected_pct": 329.2296
+      "daily_expected_pct": 130.0336
     },
     {
       "threshold": 0.67,
-      "precision": 0.7196,
-      "recall": 0.0001,
-      "selection_rate": 0.0,
-      "n_selected": 107,
-      "pnl_per_trade_pct": 1.6883,
-      "timeout_rate_est": 0.5357,
-      "exp_return_per_trade_pct": 0.7829,
+      "precision": 0.5856,
+      "recall": 0.0141,
+      "selection_rate": 0.0056,
+      "n_selected": 21704,
+      "pnl_per_trade_pct": 1.085,
+      "timeout_rate_est": 0.5502,
+      "exp_return_per_trade_pct": 0.487,
       "trades_per_day_est": 446.6,
-      "daily_expected_pct": 349.6252
+      "daily_expected_pct": 217.4851
     },
     {
       "threshold": 0.68,
-      "precision": 0.7568,
-      "recall": 0.0001,
-      "selection_rate": 0.0,
-      "n_selected": 74,
-      "pnl_per_trade_pct": 1.8554,
-      "timeout_rate_est": 0.5249,
-      "exp_return_per_trade_pct": 0.8805,
+      "precision": 0.6964,
+      "recall": 0.0073,
+      "selection_rate": 0.0025,
+      "n_selected": 9494,
+      "pnl_per_trade_pct": 1.584,
+      "timeout_rate_est": 0.5392,
+      "exp_return_per_trade_pct": 0.729,
       "trades_per_day_est": 440.0,
-      "daily_expected_pct": 387.4321
+      "daily_expected_pct": 320.7592
     },
     {
       "threshold": 0.69,
       "precision": 0.7869,
-      "recall": 0.0001,
-      "selection_rate": 0.0,
-      "n_selected": 61,
-      "pnl_per_trade_pct": 1.991,
-      "timeout_rate_est": 0.5141,
-      "exp_return_per_trade_pct": 0.9664,
+      "recall": 0.0046,
+      "selection_rate": 0.0014,
+      "n_selected": 5303,
+      "pnl_per_trade_pct": 1.9911,
+      "timeout_rate_est": 0.5281,
+      "exp_return_per_trade_pct": 0.9387,
       "trades_per_day_est": 433.6,
-      "daily_expected_pct": 419.0676
+      "daily_expected_pct": 407.0421
     },
     {
       "threshold": 0.7,
-      "precision": 0.82,
-      "recall": 0.0001,
-      "selection_rate": 0.0,
-      "n_selected": 50,
-      "pnl_per_trade_pct": 2.14,
-      "timeout_rate_est": 0.5033,
-      "exp_return_per_trade_pct": 1.0619,
+      "precision": 0.8559,
+      "recall": 0.0031,
+      "selection_rate": 0.0009,
+      "n_selected": 3276,
+      "pnl_per_trade_pct": 2.3016,
+      "timeout_rate_est": 0.517,
+      "exp_return_per_trade_pct": 1.1108,
       "trades_per_day_est": 427.4,
-      "daily_expected_pct": 453.902
+      "daily_expected_pct": 474.7747
     },
     {
       "threshold": 0.71,
-      "precision": 0.8286,
-      "recall": 0.0001,
-      "selection_rate": 0.0,
-      "n_selected": 35,
-      "pnl_per_trade_pct": 2.1786,
-      "timeout_rate_est": 0.4926,
-      "exp_return_per_trade_pct": 1.1046,
+      "precision": 0.898,
+      "recall": 0.0021,
+      "selection_rate": 0.0006,
+      "n_selected": 2148,
+      "pnl_per_trade_pct": 2.4912,
+      "timeout_rate_est": 0.5059,
+      "exp_return_per_trade_pct": 1.2299,
       "trades_per_day_est": 421.4,
-      "daily_expected_pct": 465.4922
+      "daily_expected_pct": 518.3083
     },
     {
       "threshold": 0.72,
-      "precision": 0.9048,
+      "precision": 0.9486,
+      "recall": 0.0015,
+      "selection_rate": 0.0004,
+      "n_selected": 1439,
+      "pnl_per_trade_pct": 2.7186,
+      "timeout_rate_est": 0.4948,
+      "exp_return_per_trade_pct": 1.3724,
+      "trades_per_day_est": 415.6,
+      "daily_expected_pct": 570.3204
+    },
+    {
+      "threshold": 0.73,
+      "precision": 0.974,
+      "recall": 0.0011,
+      "selection_rate": 0.0003,
+      "n_selected": 999,
+      "pnl_per_trade_pct": 2.8329,
+      "timeout_rate_est": 0.4838,
+      "exp_return_per_trade_pct": 1.4616,
+      "trades_per_day_est": 409.9,
+      "daily_expected_pct": 599.0432
+    },
+    {
+      "threshold": 0.74,
+      "precision": 0.9914,
+      "recall": 0.0008,
+      "selection_rate": 0.0002,
+      "n_selected": 694,
+      "pnl_per_trade_pct": 2.9111,
+      "timeout_rate_est": 0.4727,
+      "exp_return_per_trade_pct": 1.5342,
+      "trades_per_day_est": 404.3,
+      "daily_expected_pct": 620.3209
+    },
+    {
+      "threshold": 0.75,
+      "precision": 0.9939,
+      "recall": 0.0005,
+      "selection_rate": 0.0001,
+      "n_selected": 495,
+      "pnl_per_trade_pct": 2.9227,
+      "timeout_rate_est": 0.4616,
+      "exp_return_per_trade_pct": 1.5727,
+      "trades_per_day_est": 398.9,
+      "daily_expected_pct": 627.4222
+    },
+    {
+      "threshold": 0.76,
+      "precision": 1.0,
+      "recall": 0.0004,
+      "selection_rate": 0.0001,
+      "n_selected": 321,
+      "pnl_per_trade_pct": 2.95,
+      "timeout_rate_est": 0.4505,
+      "exp_return_per_trade_pct": 1.6201,
+      "trades_per_day_est": 393.7,
+      "daily_expected_pct": 637.8214
+    },
+    {
+      "threshold": 0.77,
+      "precision": 1.0,
+      "recall": 0.0002,
+      "selection_rate": 0.0,
+      "n_selected": 188,
+      "pnl_per_trade_pct": 2.95,
+      "timeout_rate_est": 0.4394,
+      "exp_return_per_trade_pct": 1.6528,
+      "trades_per_day_est": 388.6,
+      "daily_expected_pct": 642.2449
+    },
+    {
+      "threshold": 0.78,
+      "precision": 1.0,
+      "recall": 0.0001,
+      "selection_rate": 0.0,
+      "n_selected": 86,
+      "pnl_per_trade_pct": 2.95,
+      "timeout_rate_est": 0.4284,
+      "exp_return_per_trade_pct": 1.6855,
+      "trades_per_day_est": 383.6,
+      "daily_expected_pct": 646.555
+    },
+    {
+      "threshold": 0.79,
+      "precision": 1.0,
       "recall": 0.0,
       "selection_rate": 0.0,
-      "n_selected": 21,
-      "pnl_per_trade_pct": 2.5214,
-      "timeout_rate_est": 0.4818,
-      "exp_return_per_trade_pct": 1.3058,
-      "trades_per_day_est": 415.6,
-      "daily_expected_pct": 542.6349
+      "n_selected": 32,
+      "pnl_per_trade_pct": 2.95,
+      "timeout_rate_est": 0.4173,
+      "exp_return_per_trade_pct": 1.7182,
+      "trades_per_day_est": 378.7,
+      "daily_expected_pct": 650.756
     }
   ]
 }

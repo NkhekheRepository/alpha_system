@@ -10,6 +10,8 @@ A governed, AFML-conformant quantitative trading codebase. Three strategies:
 
 > **GOVERNANCE VERDICT:** Every real-market backtest is **NO-GO** (0/108 walk-forward, Kelly f*=0, 1m 0/18), and the meta-labeler is validated **only on Alpha 3's synthetic-resolution distribution (iid p=0.85)** — it demonstrates the *machinery*, not live edge. **Alpha 3 was nonetheless deployed to real capital on 2026-09-07 by explicit user directive** ($10, K60 H100 TP3%/SL1.5%, threshold 0.57) — see [`docs/adr/0004-live-K60H100-T0.57-10usd.md`](docs/adr/0004-live-K60H100-T0.57-10usd.md). **2026-09-12: universe expanded 10→48 assets, model retrained (sha 1091b967, OOF AUC 0.572), threshold raised to 0.61 for tighter precision.** Deployment proceeded with full knowledge of the NO-GO research verdict and is a live observation, not a validated strategy. Rollback (kill switch / testnet revert) documented in that ADR.
 
+> **2026-09-24 staged candidate:** Alpha 3 now has a 60-asset training/runtime candidate, 36-feature RF artifact, threshold 0.61, 577,419 sampled rows, OOF AUC 0.603, and OOF precision 0.328. The live service has not been restarted; the active process still uses its previously loaded historical artifact/state. See `ALPHA3_LIVE_BASELINE.md` for the staged-versus-deployed boundary.
+
 ---
 
 ## 📚 Documentation

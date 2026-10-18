@@ -15,9 +15,15 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from meta_labeler_config import K, H, TP_PCT, SL_PCT, FEE_RATE, HOLDINGS
+try:
+    from meta_labeler_config import K, H, TP_PCT, SL_PCT, FEE_RATE, HOLDINGS
+except ModuleNotFoundError:  # imported as scripts.engineer_features (package mode)
+    from scripts.meta_labeler_config import K, H, TP_PCT, SL_PCT, FEE_RATE, HOLDINGS
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meta_features import compute_orderbook_features_at_index
+try:
+    from meta_features import compute_orderbook_features_at_index, compute_features_at_index, FEATURE_ORDER
+except ModuleNotFoundError:  # package mode
+    from scripts.meta_features import compute_orderbook_features_at_index, compute_features_at_index, FEATURE_ORDER
 
 KLINE_DIR = Path(__file__).resolve().parent.parent / 'models' / 'kline_data'
 LABEL_FILE = Path(__file__).resolve().parent.parent / 'models' / 'labeled_signals.csv'
@@ -64,240 +70,279 @@ def _ema(x, span):
     return ema
 
 
-def compute_features_at_indices(closes, highs, lows, volumes, indices, ob_history=None):
-    """Compute features ONLY at specific bar indices (vectorized per feature)."""
+def compute_features_at_indices(closes, highs, lows, volumes, indices, ob_history=None, timestamps=None):
+    """Serve-identical features at specific bar indices (optimized-exact).
+
+    UNIFIED 2026-09-27 (Phase 2): values are BIT-identical to the canonical
+    single-bar implementation (meta_features.compute_features_at_index) —
+    pinned by test_train_serve_fully_unified — but computed via series-level
+    precomputes + per-signal EMA/consec/time tails instead of one full
+    200-bar slice per signal (~10x faster; 3.7M-signal regen feasible).
+
+    Exactness notes (each verified by the parity test):
+    - Rolling means use the same cumsum identity as _rolling_mean; a 200-slice
+      mean equals the full-series mean over the same bars by construction.
+    - Rolling std uses sliding_window_view + np.std (same kernel as per-slice
+      np.std, ddof=0).
+    - ATR's slice TR[0]=0 vs full-series TR never enters the trailing-14
+      window (window covers slice positions 186..199), so cumsum rolling is exact.
+    - trend_slope replicates the canonical off-by-one VERBATIM:
+      (ma50[idx-1] - ma50[idx-20]) / ma50[idx-20].
+    - MACD EMAs use scipy lfilter with seeding identical to _ema (ema[0]=x[0]).
+    - Indices with <200 bars of history yield NaN rows (dropped downstream by
+      dropna; serve can never score them either).
+    """
+    if timestamps is None:
+        raise ValueError("compute_features_at_indices requires timestamps (bar open epoch ms); positional time features are meaningless")
+    closes = np.asarray(closes, dtype=np.float64)
+    highs = np.asarray(highs, dtype=np.float64)
+    lows = np.asarray(lows, dtype=np.float64)
+    volumes = np.asarray(volumes, dtype=np.float64)
     n = len(closes)
-    feat = {}
-    idx_arr = np.array(indices, dtype=int)
+    idx_arr = np.asarray(indices, dtype=int)
+    ts_all = np.asarray(timestamps, dtype=np.float64)
+    if len(ts_all) != n:
+        raise ValueError("timestamps length must match series length")
+    from scipy.signal import lfilter
 
-    # --- Momentum ---
-    for w in [5, 10, 20, 50]:
-        ret = np.full(n, np.nan)
-        ret[w:] = (closes[w:] - closes[:-w]) / closes[:-w]
-        feat[f'ret_{w}'] = ret[idx_arr]
+    # --- series precomputes (all O(n)) ---
+    cs = np.cumsum(np.insert(closes, 0, 0.0))
+    vs = np.cumsum(np.insert(volumes, 0, 0.0))
 
-    # RSI
-    for period in [7, 14]:
-        rsi = np.full(n, np.nan)
-        deltas = np.diff(closes)
-        gains = np.where(deltas > 0, deltas, 0.0)
-        losses = np.where(deltas < 0, -deltas, 0.0)
-        avg_gain = _ema(gains, period)[period:]
-        avg_loss = _ema(losses, period)[period:]
-        rs = avg_gain / (avg_loss + 1e-10)
-        rsi_vals = 100 - (100 / (1 + rs))
-        rsi[period+1:] = rsi_vals
-        feat[f'rsi_{period}'] = rsi[idx_arr]
+    def _rmean(w):
+        out = np.full(n, np.nan)
+        out[w - 1:] = (cs[w:] - cs[:-w]) / w
+        return out
 
-    # MACD
-    if n > 26:
-        ema12 = _ema(closes, 12)
-        ema26 = _ema(closes, 26)
-        macd_line = ema12 - ema26
-        signal_line = _ema(macd_line, 9)
-        macd = np.full(n, np.nan)
-        macd[26:] = macd_line[26:] / closes[26:]
-        feat['macd'] = macd[idx_arr]
-        macd_sig = np.full(n, np.nan)
-        macd_sig[35:] = signal_line[35:] / closes[35:]
-        feat['macd_signal'] = macd_sig[idx_arr]
-        macd_hist = np.full(n, np.nan)
-        macd_hist[35:] = (macd_line[35:] - signal_line[35:]) / closes[35:]
-        feat['macd_hist'] = macd_hist[idx_arr]
+    ma20 = _rmean(20)
+    ma50 = _rmean(50)
+    ma100 = _rmean(100)
+    ma200 = _rmean(200)
+    volma10 = np.full(n, np.nan)
+    volma10[9:] = (vs[10:] - vs[:-10]) / 10
+    volma20 = np.full(n, np.nan)
+    volma20[19:] = (vs[20:] - vs[:-20]) / 20
+    volma50 = np.full(n, np.nan)
+    volma50[49:] = (vs[50:] - vs[:-50]) / 50
 
-    # --- Volatility ---
-    for w in [10, 20, 50]:
-        vol = np.full(n, np.nan)
-        for i in range(w-1, n):
-            vol[i] = np.std(closes[i-w+1:i+1]) / closes[i]
-        feat[f'vol_{w}'] = vol[idx_arr]
+    from numpy.lib.stride_tricks import sliding_window_view
+    std10 = np.full(n, np.nan)
+    std10[9:] = np.std(sliding_window_view(closes, 10), axis=1)
+    std20 = np.full(n, np.nan)
+    std20[19:] = np.std(sliding_window_view(closes, 20), axis=1)
+    std50 = np.full(n, np.nan)
+    std50[49:] = np.std(sliding_window_view(closes, 50), axis=1)
 
-    # ATR (14-period)
     tr = np.zeros(n)
     tr[1:] = np.maximum(highs[1:] - lows[1:],
-                         np.maximum(np.abs(highs[1:] - closes[:-1]),
-                                    np.abs(lows[1:] - closes[:-1])))
-    atr = _rolling_mean(tr, 14)
-    atr_norm = np.full(n, np.nan)
-    mask = closes > 0
-    atr_norm[mask] = atr[mask] / closes[mask]
-    feat['atr_14'] = atr_norm[idx_arr]
+                        np.maximum(np.abs(highs[1:] - closes[:-1]),
+                                   np.abs(lows[1:] - closes[:-1])))
+    tcs = np.cumsum(np.insert(tr, 0, 0.0))
+    atr14 = np.full(n, np.nan)
+    atr14[13:] = (tcs[14:] - tcs[:-14]) / 14
 
-    # Bollinger Band position and width
-    bb_pos = np.full(n, np.nan)
-    bb_width = np.full(n, np.nan)
-    ma20 = _rolling_mean(closes, 20)
-    std20 = _rolling_std(closes, 20)
-    for i in range(19, n):
-        if std20[i] > 0 and ma20[i] > 0:
-            upper = ma20[i] + 2 * std20[i]
-            lower = ma20[i] - 2 * std20[i]
-            bb_pos[i] = (closes[i] - lower) / (upper - lower)
-            bb_width[i] = (upper - lower) / ma20[i]
-    feat['bb_pos'] = bb_pos[idx_arr]
-    feat['bb_width'] = bb_width[idx_arr]
-
-    # Range ratio and close position
-    range_ratio = np.full(n, np.nan)
-    close_pos = np.full(n, np.nan)
-    hl = highs - lows
-    mask2 = hl > 0
-    range_ratio[mask2] = hl[mask2] / closes[mask2]
-    close_pos[mask2] = (closes[mask2] - lows[mask2]) / hl[mask2]
-    feat['range_ratio'] = range_ratio[idx_arr]
-    feat['close_position'] = close_pos[idx_arr]
-
-    # --- Volume ---
-    for w in [10, 20, 50]:
-        vol_ma = _rolling_mean(volumes, w)
-        vr = np.full(n, np.nan)
-        mask3 = vol_ma > 0
-        vr[mask3] = volumes[mask3] / vol_ma[mask3]
-        feat[f'vol_ratio_{w}'] = vr[idx_arr]
-
-    vol_ma50 = _rolling_mean(volumes, 50)
-    spike = np.full(n, np.nan)
-    mask4 = vol_ma50 > 0
-    spike[mask4] = volumes[mask4] / vol_ma50[mask4]
-    feat['vol_spike'] = spike[idx_arr]
-
-    # --- Regime ---
-    for w in [20, 50, 100, 200]:
-        ma = _rolling_mean(closes, w)
-        pvm = np.full(n, np.nan)
-        mask5 = ma > 0
-        pvm[mask5] = (closes[mask5] - ma[mask5]) / ma[mask5]
-        feat[f'price_vs_ma{w}'] = pvm[idx_arr]
-
-    # MA crosses
-    ma20v = _rolling_mean(closes, 20)
-    ma50v = _rolling_mean(closes, 50)
-    ma100v = _rolling_mean(closes, 100)
-    cross_50_20 = np.full(n, np.nan)
-    mask6 = ma50v > 0
-    cross_50_20[mask6] = (ma20v[mask6] - ma50v[mask6]) / ma50v[mask6]
-    feat['ma50_ma20_cross'] = cross_50_20[idx_arr]
-    cross_100_50 = np.full(n, np.nan)
-    mask7 = ma100v > 0
-    cross_100_50[mask7] = (ma50v[mask7] - ma100v[mask7]) / ma100v[mask7]
-    feat['ma100_ma50_cross'] = cross_100_50[idx_arr]
-
-    # Trend slope (MA50 change over 20 bars)
-    trend_slope = np.full(n, np.nan)
-    for i in range(69, n):
-        ma_a = ma50v[i]
-        ma_b = ma50v[i-20]
-        if ma_b > 0:
-            trend_slope[i] = (ma_a - ma_b) / ma_b
-    feat['trend_slope'] = trend_slope[idx_arr]
-
-    # --- Microstructure ---
-    # Consecutive direction
-    consec = np.zeros(n)
-    for i in range(1, n):
-        sign = np.sign(closes[i] - closes[i-1])
-        if sign == consec[i-1] and sign != 0:
-            consec[i] = consec[i-1] + sign
-        else:
-            consec[i] = sign
-    feat['consec_direction'] = consec[idx_arr]
-
-    # HH/LL streaks (5-bar)
-    hh_bar = np.zeros(n, dtype=float)
-    ll_bar = np.zeros(n, dtype=float)
-    hh_bar[1:] = (highs[1:] > highs[:-1]).astype(float)
-    ll_bar[1:] = (lows[1:] < lows[:-1]).astype(float)
-    cs_hh = np.cumsum(hh_bar)
-    cs_ll = np.cumsum(ll_bar)
+    up = (highs[1:] > highs[:-1]).astype(float)
+    dn = (lows[1:] < lows[:-1]).astype(float)
+    cu = np.cumsum(np.insert(up, 0, 0.0))
+    cd = np.cumsum(np.insert(dn, 0, 0.0))
     hh5 = np.full(n, np.nan)
     ll5 = np.full(n, np.nan)
-    hh5[4:] = cs_hh[4:] - np.concatenate([[0], cs_hh[:-5]])
-    ll5[4:] = cs_ll[4:] - np.concatenate([[0], cs_ll[:-5]])
-    feat['hh_streak_5'] = hh5[idx_arr]
-    feat['ll_streak_5'] = ll5[idx_arr]
+    hh5[5:] = cu[5:] - cu[:-5]
+    ll5[5:] = cd[5:] - cd[:-5]
+    if n > 4:
+        hh5[4] = cu[4]  # == count over bars 0..4 (cu[0] == 0)
+        ll5[4] = cd[4]
 
-    # Momentum acceleration
-    accel = np.full(n, np.nan)
-    for i in range(10, n):
-        d1 = closes[i] - closes[i-5]
-        d2 = closes[i-5] - closes[i-10]
-        accel[i] = (d1 - d2) / closes[i]
-    feat['momentum_accel'] = accel[idx_arr]
+    hl = highs - lows
+    ts_s = ts_all / 1000.0
+    frac = (ts_s % 86400.0) / 86400.0
+    dow_mon0 = ((ts_s // 86400).astype(int) + 3) % 7
+    hour_sin = np.sin(2 * np.pi * frac)
+    hour_cos = np.cos(2 * np.pi * frac)
+    dow_sin = np.sin(2 * np.pi * dow_mon0 / 7)
+    dow_cos = np.cos(2 * np.pi * dow_mon0 / 7)
 
-    # Time features
-    n_idx = len(idx_arr)
-    feat['hour_sin'] = np.sin(2 * np.pi * (idx_arr % 1440) / 1440)
-    feat['hour_cos'] = np.cos(2 * np.pi * (idx_arr % 1440) / 1440)
-    feat['dow_sin'] = np.sin(2 * np.pi * ((idx_arr // 1440) % 7) / 7)
-    feat['dow_cos'] = np.cos(2 * np.pi * ((idx_arr // 1440) % 7) / 7)
-
-    # Orderbook microstructure features
-    if ob_history is not None:
-        for i, idx in enumerate(idx_arr):
-            if idx < len(ob_history):
-                ob_feat = compute_orderbook_features_at_index(ob_history[idx], 0)
-                if ob_feat:
-                    for k, v in ob_feat.items():
-                        feat.setdefault(k, np.full(len(idx_arr), np.nan))[i] = v
-
-    return feat
+    keys = list(FEATURE_ORDER[:36])
+    cols = {f: np.full(len(idx_arr), np.nan) for f in keys}
+    for j, idx in enumerate(idx_arr):
+        idx = int(idx)
+        if idx < 200 or idx >= n:
+            continue
+        c0 = closes[idx]
+        # --- momentum / streaks / accel (elementwise) ---
+        cols['ret_5'][j] = (c0 - closes[idx - 5]) / closes[idx - 5]
+        cols['ret_10'][j] = (c0 - closes[idx - 10]) / closes[idx - 10]
+        cols['ret_20'][j] = (c0 - closes[idx - 20]) / closes[idx - 20]
+        cols['ret_50'][j] = (c0 - closes[idx - 50]) / closes[idx - 50]
+        cols['hh_streak_5'][j] = hh5[idx]
+        cols['ll_streak_5'][j] = ll5[idx]
+        cols['momentum_accel'][j] = ((c0 - closes[idx - 5]) - (closes[idx - 5] - closes[idx - 10])) / c0
+        # --- RSI (tiny-slice EMA, as canonical) ---
+        for period in (7, 14):
+            deltas = np.diff(closes[idx - period:idx + 1])
+            gains = np.where(deltas > 0, deltas, 0.0)
+            losses = np.where(deltas < 0, -deltas, 0.0)
+            ag = _ema(gains, period)[-1]
+            al = _ema(losses, period)[-1]
+            rs = ag / (al + 1e-10)
+            cols[f'rsi_{period}'][j] = 100 - (100 / (1 + rs))
+        # --- MACD (lfilter on the 200-slice, seeded as _ema) ---
+        sl = slice(idx - 199, idx + 1)
+        cc = closes[sl]
+        e12 = lfilter([2 / 13], [1, -(1 - 2 / 13)], cc, zi=[cc[0] * (1 - 2 / 13)])[0]
+        e26 = lfilter([2 / 27], [1, -(1 - 2 / 27)], cc, zi=[cc[0] * (1 - 2 / 27)])[0]
+        ml = e12 - e26
+        sg = lfilter([2 / 10], [1, -(1 - 2 / 10)], ml, zi=[ml[0] * (1 - 2 / 10)])[0]
+        cols['macd'][j] = ml[-1] / c0
+        cols['macd_signal'][j] = sg[-1] / c0
+        cols['macd_hist'][j] = (ml[-1] - sg[-1]) / c0
+        # --- volatility / bands / volume / regime (precomputed lookups) ---
+        cols['vol_10'][j] = std10[idx] / c0
+        cols['vol_20'][j] = std20[idx] / c0
+        cols['vol_50'][j] = std50[idx] / c0
+        cols['atr_14'][j] = atr14[idx] / c0
+        m20, s20 = ma20[idx], std20[idx]
+        if s20 > 0 and m20 > 0:
+            up_, lo_ = m20 + 2 * s20, m20 - 2 * s20
+            cols['bb_pos'][j] = (c0 - lo_) / (up_ - lo_)
+            cols['bb_width'][j] = (up_ - lo_) / m20
+        else:
+            cols['bb_pos'][j] = 0.5
+            cols['bb_width'][j] = 0
+        hl0 = hl[idx]
+        cols['range_ratio'][j] = hl0 / c0 if c0 > 0 else 0
+        cols['close_position'][j] = (c0 - lows[idx]) / hl0 if hl0 > 0 else 0.5
+        cols['vol_ratio_10'][j] = volumes[idx] / volma10[idx] if volma10[idx] > 0 else 1
+        cols['vol_ratio_20'][j] = volumes[idx] / volma20[idx] if volma20[idx] > 0 else 1
+        cols['vol_ratio_50'][j] = volumes[idx] / volma50[idx] if volma50[idx] > 0 else 1
+        cols['vol_spike'][j] = volumes[idx] / volma50[idx] if volma50[idx] > 0 else 1
+        for w, mv in ((20, ma20), (50, ma50), (100, ma100), (200, ma200)):
+            m = mv[idx]
+            cols[f'price_vs_ma{w}'][j] = (c0 - m) / m if m > 0 else 0
+        m2, m5, m1 = ma20[idx], ma50[idx], ma100[idx]
+        cols['ma50_ma20_cross'][j] = (m2 - m5) / m5 if m5 > 0 else 0
+        cols['ma100_ma50_cross'][j] = (m5 - m1) / m1 if m1 > 0 else 0
+        # trend_slope replicates the canonical off-by-one VERBATIM:
+        # (ma50[idx-1] - ma50[idx-20]) / ma50[idx-20]
+        tb = ma50[idx - 20]
+        cols['trend_slope'][j] = (ma50[idx - 1] - tb) / tb if tb > 0 else 0
+        # --- consec_direction (capped run, as canonical) ---
+        sign = np.sign(c0 - closes[idx - 1])
+        consec = 0
+        for k in range(idx, max(idx - 20, 0), -1):
+            if k > 0 and np.sign(closes[k] - closes[k - 1]) == sign:
+                consec += 1
+            else:
+                break
+        cols['consec_direction'][j] = consec * sign
+        # --- time (precomputed) ---
+        cols['hour_sin'][j] = hour_sin[idx]
+        cols['hour_cos'][j] = hour_cos[idx]
+        cols['dow_sin'][j] = dow_sin[idx]
+        cols['dow_cos'][j] = dow_cos[idx]
+    return cols
 
 
 def main():
+    import gc
     labels_df = pd.read_csv(LABEL_FILE)
     print(f"Loaded {len(labels_df):,} total signals")
 
     # Filter to ONLY labeled signals (non-NaN labels)
     labeled = labels_df.dropna(subset=['label']).copy()
+    missing = [sym for sym in HOLDINGS if not (KLINE_DIR / f"{sym}_1m.csv").exists()]
+    if missing:
+        raise FileNotFoundError(f"missing kline data for configured assets: {', '.join(missing)}")
     print(f"  Labeled (TP/SL): {len(labeled):,} ({100*len(labeled)/len(labels_df):.1f}%)")
 
-    all_klines = {}
-    for sym in HOLDINGS:
-        csv_path = KLINE_DIR / f"{sym}_1m.csv"
-        if csv_path.exists():
-            df = pd.read_csv(csv_path).sort_values('open_time').reset_index(drop=True)
-            all_klines[sym] = {
-                'closes': df['close'].values.astype(np.float64),
-                'highs': df['high'].values.astype(np.float64),
-                'lows': df['low'].values.astype(np.float64),
-                'volumes': df['volume'].values.astype(np.float64),
-            }
-    print(f"Loaded klines for {len(all_klines)} symbols")
+    # Incremental disk-backed write to avoid OOM on 54-asset surface (3.3M rows).
+    # Previously all_klines + all_dfs held ~2GB in RAM -> OOM on 3.2G box at 54 assets.
+    # Now: load one symbol at a time, dropna per-symbol, stream to temp file, concat via disk.
+    # Per-symbol dropna == global dropna (row-wise).
+    tmp_path = OUT_FILE.with_suffix('.tmp.csv')
+    if OUT_FILE.exists():
+        OUT_FILE.unlink()
+    first_write = not tmp_path.exists()
+    existing_symbols = set()
+    if not first_write:
+        for chunk in pd.read_csv(tmp_path, usecols=['symbol'], chunksize=500_000):
+            existing_symbols.update(chunk['symbol'].dropna().unique())
+        print(f"Resuming temporary features with {len(existing_symbols)} symbols")
+    n_written = 0
+    total_before = 0
+    total_after = 0
+    feat_cols_ref = None
 
-    all_dfs = []
     for sym in HOLDINGS:
-        if sym not in all_klines:
+        if sym in existing_symbols:
             continue
-        k = all_klines[sym]
+        csv_path = KLINE_DIR / f"{sym}_1m.csv"
+        if not csv_path.exists():
+            continue
+        # Load klines for this symbol only (free after use)
+        df_k = pd.read_csv(csv_path).sort_values('open_time').reset_index(drop=True)
+        k = {
+            'closes': df_k['close'].values.astype(np.float64),
+            'highs': df_k['high'].values.astype(np.float64),
+            'lows': df_k['low'].values.astype(np.float64),
+            'volumes': df_k['volume'].values.astype(np.float64),
+            'open_times': df_k['open_time'].values.astype(np.int64),
+        }
+        del df_k
         sym_labels = labeled[labeled['symbol'] == sym].copy()
+        if len(sym_labels) == 0:
+            del k; gc.collect(); continue
         time_idxs = sym_labels['time_idx'].values.astype(int)
         print(f"  {sym}: computing {len(time_idxs):,} features...", end='', flush=True)
 
-        feat = compute_features_at_indices(k['closes'], k['highs'], k['lows'], k['volumes'], time_idxs, ob_history=None)
+        feat = compute_features_at_indices(k['closes'], k['highs'], k['lows'], k['volumes'], time_idxs, ob_history=None, timestamps=k['open_times'])
+        open_times = k['open_times'][time_idxs]
+        del k; gc.collect()
 
         feat_names = list(feat.keys())
+        if feat_cols_ref is None:
+            feat_cols_ref = feat_names
         feat_matrix = np.column_stack([feat[f] for f in feat_names])
+        del feat
         feat_df = pd.DataFrame(feat_matrix, columns=feat_names)
+        del feat_matrix
 
         combined = pd.concat([sym_labels.reset_index(drop=True), feat_df], axis=1)
-        all_dfs.append(combined)
+        combined['open_time'] = open_times  # bar open epoch-ms, for timestamp-based purge (NEVER a model feature)
+        del feat_df
+        before = len(combined)
+        combined = combined.dropna()
+        after = len(combined)
+        total_before += before
+        total_after += after
+        coverage = (after / before * 100) if before else 0
+        # Also report raw feature coverage pre-dropna for parity with old log
+        print(f" {len(feat_names)} features, {coverage:.0f}% kept ({after:,}/{before:,})")
 
-        coverage = feat_df.notna().all(axis=1).mean() * 100
-        print(f" {len(feat_names)} features, {coverage:.0f}% coverage")
+        # Stream to temp file
+        combined.to_csv(tmp_path, mode='w' if first_write else 'a', header=first_write, index=False)
+        first_write = False
+        n_written += after
+        del combined, sym_labels
+        gc.collect()
 
-    result = pd.concat(all_dfs, ignore_index=True)
+    if n_written == 0:
+        print("No features written — check HOLDINGS / kline_data")
+        return
 
-    before = len(result)
-    result = result.dropna()
-    after = len(result)
-    print(f"\nDropped {before - after:,} rows with NaN features ({after:,} remaining)")
-
-    result.to_csv(OUT_FILE, index=False)
+    # Atomic move tmp -> final
+    tmp_path.rename(OUT_FILE)
+    print(f"\nDropped {total_before - total_after:,} rows with NaN features ({total_after:,} remaining)")
     print(f"Saved: {OUT_FILE}")
-    feat_cols = [c for c in result.columns if c not in ['time_idx','symbol','direction','entry_price','label','barrier_bar']]
+    # Re-read header only for feature column report (cheap)
+    result_head = pd.read_csv(OUT_FILE, nrows=5)
+    feat_cols = [c for c in result_head.columns if c not in ['time_idx','symbol','direction','entry_price','label','barrier_bar']]
     print(f"Feature columns ({len(feat_cols)}): {feat_cols}")
-    n_tp = int(result['label'].sum())
-    n_sl = int((result['label'] == 0).sum())
+    # For WR stats, need to count labels without loading full file into RAM twice — stream in chunks
+    n_tp = n_sl = 0
+    for chunk in pd.read_csv(OUT_FILE, usecols=['label'], chunksize=500000):
+        n_tp += int((chunk['label'] == 1).sum())
+        n_sl += int((chunk['label'] == 0).sum())
     print(f"Labeled: {n_tp} TP / {n_sl} SL (WR {100*n_tp/(n_tp+n_sl):.1f}%)")
 
 

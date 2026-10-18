@@ -67,6 +67,15 @@ def sample_paper_state(tmp_path, monkeypatch):
     return p
 
 
+def test_status_reports_circuit_breaker_disabled(sample_paper_state, monkeypatch):
+    monkeypatch.setattr(bot, "state_prices", lambda state: {})
+    monkeypatch.setattr(bot, "get_prices", lambda: {})
+    state = json.loads(sample_paper_state.read_text())
+    text = bot.build_status_text(state)
+    assert "Circuit Breaker: disabled" in text
+    assert "ON (paused)" not in text
+
+
 def test_load_state_reads_file_and_does_not_write(sample_paper_state):
     before = sample_paper_state.read_bytes()
     loaded = bot.load_state()

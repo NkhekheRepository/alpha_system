@@ -24,7 +24,7 @@ Configuration: `pytest.ini` sets `testpaths=tests`, `pythonpath=.`,
 
 | Test file | Guards | Key assertions |
 |-----------|--------|----------------|
-| `test_config_consistency.py` | `binance_config`, `alpha3_dry_runner`, `meta_labeler_config` | `ALPHA3_ASSETS` == 48; threshold 0.61; model sha 1091b967; API base/keys resolve; demo vs mainnet separation |
+| `test_config_consistency.py` | `binance_config`, `alpha3_dry_runner`, `meta_labeler_config` | `ALPHA3_ASSETS` == 60; threshold 0.61; model universe coverage; API base/keys resolve; demo vs mainnet separation |
 | `test_meta_labeler.py` | `scripts/meta_labeler_config`, `scripts/meta_features`, model | K=60, H=100, TP/SL=0.03/-0.015; idx-boundary parity; model loads, threshold 0.61 |
 | `test_features.py` | `scripts/meta_features` | `compute_features_at_index` returns 36 features; bootstrap guard; determinism |
 | `test_labels.py` | `scripts.generate_labels` | `compute_labels_vectorized` triple-barrier correctness; one exit per label |

@@ -67,6 +67,12 @@ everything below. Tag: `alpha3-live-baseline-2026-09-12`.
 5. Expect bootstrap parse errors on testnet-only symbols (UAIUSDT,
    ANTHROPICUSDT, ZESTUSDT, PONSUSDT) — non-blocking, symbol skipped
 
+## Staged 2026-09-24 (not deployed)
+- Candidate runtime and training universe: 60 assets from `binance_config.ALPHA3_ASSETS` and `scripts.meta_labeler_config.HOLDINGS`.
+- Candidate artifact: 577,419 sampled rows, 36 features, threshold 0.61, OOF AUC 0.603, OOF precision 0.328, all 60 assets represented.
+- Base equity is configurable for paper (`--base-equity`); live starts from Binance Futures `totalMarginBalance`.
+- The active service has not been restarted and still holds the previously loaded historical artifact/state. Deployment requires explicit approval and a controlled state transition.
+
 ## Ledger note
 Paper ledger (`dry_data/alpha3_state.json`) is session state, NOT part of
 this baseline — resets start from CAP=$10; running equity is preserved

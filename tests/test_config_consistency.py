@@ -13,7 +13,7 @@ import joblib
 
 import alpha3_dry_runner as R
 from scripts import meta_labeler_config as MC
-from binance_config import ALPHA3_ASSETS
+from bybit_config import ALPHA3_ASSETS
 
 
 def test_k_horizon_match():
@@ -30,18 +30,35 @@ def test_model_artifact_k_is_40():
     model_data = joblib.load(R.META_LABELER_PATH)
     assert model_data["config"]["K"] == 60
     assert model_data["config"]["H"] == MC.H
-    assert model_data["threshold"] == R.META_THRESHOLD
-    assert model_data["config"]["TP_PCT"] == 0.03
+    assert model_data["threshold"] == MC.PROB_THRESHOLD_DEFAULT
+    assert model_data["config"]["TP_PCT"] == 0.02
 
 
 def test_tp_sl_fee_match():
-    assert R.WIN_PCT == MC.TP_PCT == 0.03
+    assert R.WIN_PCT == MC.TP_PCT == 0.02
     assert R.LOSS_PCT == MC.SL_PCT == -0.015
-    assert R.FEE_RATE == MC.FEE_RATE == 0.0005
+    assert R.FEE_RATE == MC.FEE_RATE == 0.00055
 
 
 def test_asset_universe_match():
     assert ALPHA3_ASSETS == MC.HOLDINGS
+    model_data = joblib.load(R.META_LABELER_PATH)
+    assert set(model_data['config']['HOLDINGS']) == set(ALPHA3_ASSETS)
+    assert R.MAX_CONSEC == 5
+    assert R.COOLDOWN == 50
+    assert R.MAX_OPEN_POSITIONS == 3
+    assert R.LEV_OVERRIDE == {
+        'ARKUSDT': 10,
+        'BULLAUSDT': 10,
+        'KOMAUSDT': 10,
+        'BEATUSDT': 10,
+        'HEIUSDT': 10,
+        'ZESTUSDT': 10,
+        'AINUSDT': 10,
+        'MYXUSDT': 10,
+        'EVAAUSDT': 10,
+    }
+    assert R.STAKE_PCT == MC.STAKE_PCT == 0.12
 
 
 def test_threshold_default_matches():
@@ -49,6 +66,6 @@ def test_threshold_default_matches():
     # in-sample (N=83k); thin live flow (~p99.9+).
     # Model artifact, runner, and config must agree; flag if they drift.
     model_data = joblib.load(R.META_LABELER_PATH)
-    assert model_data["threshold"] == 0.61
-    assert R.META_THRESHOLD == 0.61
-    assert MC.PROB_THRESHOLD_DEFAULT == 0.61
+    assert model_data["threshold"] == 0.67
+    assert R.META_THRESHOLD == 0.67
+    assert MC.PROB_THRESHOLD_DEFAULT == 0.67

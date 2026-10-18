@@ -6,6 +6,7 @@ Only active when BINANCE_USE_DEMO=true (or explicit flag).
 """
 
 import hmac, hashlib, time, requests, os
+from rate_limiter import rate_limited_request
 from pathlib import Path
 
 try:
@@ -43,7 +44,7 @@ def get_demo_usdt_balance():
     try:
         from binance_config import sign_query
         p = sign_query({}, secret=_API_SECRET)
-        r = requests.get(f"{BASE}/fapi/v2/balance", params=p, headers=_headers(), timeout=5)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v2/balance", weight=5, params=p, headers=_headers(), timeout=5)
         if r.status_code == 200:
             for b in r.json():
                 if b.get('asset') == 'USDT':
@@ -70,7 +71,7 @@ def get_balance(asset='USDT'):
     params = {'timestamp': int(time.time()*1000)}
     params = _sign(params)
     try:
-        r = requests.get(f"{BASE}/fapi/v2/balance", params=params, headers=_headers(), timeout=10)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v2/balance", weight=5, params=params, headers=_headers(), timeout=10)
         r.raise_for_status()
         data = r.json()
         for b in data:
@@ -80,11 +81,32 @@ def get_balance(asset='USDT'):
         return None
     return None
 
+
+def get_account_equity():
+    if not _API_KEY or not _API_SECRET:
+        return None
+    try:
+        from binance_config import sign_query
+        params = sign_query({}, secret=_API_SECRET)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v2/account", weight=10, params=params, headers=_headers(), timeout=10)
+        r.raise_for_status()
+        data = r.json()
+        for key in ('totalMarginBalance', 'totalWalletBalance'):
+            try:
+                value = float(data.get(key, 0) or 0)
+            except (TypeError, ValueError):
+                value = 0.0
+            if value > 0:
+                return value
+    except Exception:
+        return None
+    return None
+
 def get_symbol_filters(symbol):
     if symbol in _filter_cache:
         return _filter_cache[symbol]
     try:
-        r = requests.get(f"{BASE}/fapi/v1/exchangeInfo", timeout=10)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v1/exchangeInfo", timeout=10)
         r.raise_for_status()
         for s in r.json()['symbols']:
             if s['symbol'] == symbol:
@@ -122,7 +144,7 @@ def get_demo_position(symbol):
     try:
         from binance_config import sign_query
         p = sign_query({}, secret=_API_SECRET)
-        r = requests.get(f"{BASE}/fapi/v2/positionRisk", params=p, headers=_headers(), timeout=5)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v2/positionRisk", weight=5, params=p, headers=_headers(), timeout=5)
         if r.status_code == 200:
             for pos in r.json():
                 if pos.get('symbol') == symbol:
@@ -151,7 +173,7 @@ def _cap_qty_by_balance(symbol, qty, price=None, is_market=True, for_close=False
         filt = get_symbol_filters(symbol)
         if price is None:
             try:
-                r = requests.get(f"{BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
+                r = rate_limited_request('GET', f"{BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
                 if r.status_code == 200:
                     price = float(r.json().get('price', 0))
             except:
@@ -308,7 +330,7 @@ def place_limit_order(symbol, side, quantity, price, reduce_only=False):
         if reduce_only:
             params['reduceOnly'] = 'true'
         signed = _sign(params)
-        r = requests.post(f"{BASE}/fapi/v1/order", params=signed, headers=_headers(), timeout=10)
+        r = rate_limited_request('POST', f"{BASE}/fapi/v1/order", params=signed, headers=_headers(), timeout=10)
         j = r.json()
         if r.status_code == 200:
             return j, None
@@ -326,7 +348,7 @@ def place_market_order(symbol, side, quantity, reduce_only=False):
         # Use price hint for notional capping if available via ticker
         price_hint = None
         try:
-            r0 = requests.get(f"{BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
+            r0 = rate_limited_request('GET', f"{BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
             if r0.status_code == 200:
                 price_hint = float(r0.json().get('price', 0))
         except:
@@ -354,7 +376,7 @@ def place_market_order(symbol, side, quantity, reduce_only=False):
             if reduce_only:
                 params['reduceOnly'] = 'true'
             signed = _sign(params)
-            r = requests.post(f"{BASE}/fapi/v1/order", params=signed, headers=_headers(), timeout=10)
+            r = rate_limited_request('POST', f"{BASE}/fapi/v1/order", params=signed, headers=_headers(), timeout=10)
             j = r.json()
             if r.status_code == 200:
                 return j, None
@@ -397,7 +419,7 @@ def place_bracket_orders(symbol, entry_side, quantity, tp_price, sl_price):
         qs = '&'.join([f"{k}={v}" for k, v in tp_params.items()])
         sig = hmac.new(_API_SECRET.encode(), qs.encode(), hashlib.sha256).hexdigest()
         h = {'X-MBX-APIKEY': _API_KEY}
-        requests.post(f"{BASE}/fapi/v1/algoOrder", params={**tp_params, 'signature': sig}, headers=h, timeout=10)
+        rate_limited_request('POST', f"{BASE}/fapi/v1/algoOrder", params={**tp_params, 'signature': sig}, headers=h, timeout=10)
         time.sleep(0.15)
         sl_params = {
             'symbol': symbol,
@@ -409,7 +431,7 @@ def place_bracket_orders(symbol, entry_side, quantity, tp_price, sl_price):
         }
         qs2 = '&'.join([f"{k}={v}" for k, v in sl_params.items()])
         sig2 = hmac.new(_API_SECRET.encode(), qs2.encode(), hashlib.sha256).hexdigest()
-        requests.post(f"{BASE}/fapi/v1/algoOrder", params={**sl_params, 'signature': sig2}, headers=h, timeout=10)
+        rate_limited_request('POST', f"{BASE}/fapi/v1/algoOrder", params={**sl_params, 'signature': sig2}, headers=h, timeout=10)
     except Exception:
         pass
 
@@ -423,7 +445,7 @@ def cancel_algo_orders(symbol):
         qs = '&'.join([f"{k}={v}" for k, v in params.items()])
         sig = hmac.new(_API_SECRET.encode(), qs.encode(), hashlib.sha256).hexdigest()
         h = {'X-MBX-APIKEY': _API_KEY}
-        r = requests.get(f"{BASE}/fapi/v1/openAlgoOrders", params={**params, 'signature': sig}, headers=h, timeout=10)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v1/openAlgoOrders", weight=5, params={**params, 'signature': sig}, headers=h, timeout=10)
         if r.status_code != 200:
             return
         for o in r.json():
@@ -432,7 +454,7 @@ def cancel_algo_orders(symbol):
                 ts2 = int(time.time() * 1000)
                 qs2 = f"algoId={algo_id}&timestamp={ts2}"
                 sig2 = hmac.new(_API_SECRET.encode(), qs2.encode(), hashlib.sha256).hexdigest()
-                requests.delete(f"{BASE}/fapi/v1/algoOrder", params={'algoId': algo_id, 'timestamp': ts2, 'signature': sig2}, headers=h, timeout=10)
+                rate_limited_request('DELETE', f"{BASE}/fapi/v1/algoOrder", params={'algoId': algo_id, 'timestamp': ts2, 'signature': sig2}, headers=h, timeout=10)
                 time.sleep(0.1)
     except Exception:
         pass
@@ -450,7 +472,7 @@ def set_leverage(symbol, leverage=50):
             'timestamp': ts,
         }
         signed = _sign(params)
-        r = requests.post(f"{BASE}/fapi/v1/leverage", params=signed, headers=_headers(), timeout=10)
+        r = rate_limited_request('POST', f"{BASE}/fapi/v1/leverage", params=signed, headers=_headers(), timeout=10)
         j = r.json()
         if r.status_code == 200:
             return j, None
@@ -459,14 +481,14 @@ def set_leverage(symbol, leverage=50):
             try:
                 ts2 = str(int(time.time()*1000))
                 sig2 = hmac.new(_API_SECRET.encode(), f'symbol={symbol}&timestamp={ts2}'.encode(), hashlib.sha256).hexdigest()
-                rb = requests.get(f"{BASE}/fapi/v1/leverageBracket?symbol={symbol}&timestamp={ts2}&signature={sig2}", headers=_headers(), timeout=10)
+                rb = rate_limited_request('GET', f"{BASE}/fapi/v1/leverageBracket?symbol={symbol}&timestamp={ts2}&signature={sig2}", weight=5, headers=_headers(), timeout=10)
                 if rb.status_code==200:
                     maxLev = rb.json()[0]['brackets'][0]['initialLeverage']
                     if int(maxLev) != int(leverage):
                         ts3 = int(time.time()*1000)
                         p2 = {'symbol': symbol, 'leverage': int(maxLev), 'timestamp': ts3}
                         s2 = _sign(p2)
-                        r2 = requests.post(f"{BASE}/fapi/v1/leverage", params=s2, headers=_headers(), timeout=10)
+                        r2 = rate_limited_request('POST', f"{BASE}/fapi/v1/leverage", params=s2, headers=_headers(), timeout=10)
                         j2 = r2.json()
                         if r2.status_code==200:
                             return j2, None
@@ -515,7 +537,7 @@ def get_demo_position(symbol):
     try:
         from binance_config import sign_query
         p = sign_query({}, secret=_API_SECRET)
-        r = requests.get(f"{BASE}/fapi/v2/positionRisk", params=p, headers=_headers(), timeout=5)
+        r = rate_limited_request('GET', f"{BASE}/fapi/v2/positionRisk", weight=5, params=p, headers=_headers(), timeout=5)
         if r.status_code == 200:
             for pos in r.json():
                 if pos.get('symbol') == symbol:
@@ -529,7 +551,7 @@ def get_testnet_position(symbol):
     try:
         from binance_config import sign_query
         p = sign_query({}, secret=_TN_SEC)
-        r = requests.get(f"{TESTNET_FAPI_BASE}/fapi/v2/positionRisk", params=p, headers=_headers_testnet(), timeout=5)
+        r = rate_limited_request('GET', f"{TESTNET_FAPI_BASE}/fapi/v2/positionRisk", weight=5, params=p, headers=_headers_testnet(), timeout=5)
         if r.status_code == 200:
             for pos in r.json():
                 if pos.get('symbol') == symbol:
@@ -546,7 +568,7 @@ def get_testnet_usdt_balance():
     try:
         from binance_config import sign_query
         p = sign_query({}, secret=_TN_SEC)
-        r = requests.get(f"{TESTNET_FAPI_BASE}/fapi/v2/balance", params=p, headers=_headers_testnet(), timeout=5)
+        r = rate_limited_request('GET', f"{TESTNET_FAPI_BASE}/fapi/v2/balance", weight=5, params=p, headers=_headers_testnet(), timeout=5)
         if r.status_code == 200:
             for b in r.json():
                 if b.get('asset') == 'USDT':
@@ -562,7 +584,7 @@ def get_testnet_symbol_filters(symbol):
     if symbol in _testnet_filter_cache:
         return _testnet_filter_cache[symbol]
     try:
-        r = requests.get(f"{TESTNET_FAPI_BASE}/fapi/v1/exchangeInfo", timeout=10)
+        r = rate_limited_request('GET', f"{TESTNET_FAPI_BASE}/fapi/v1/exchangeInfo", timeout=10)
         r.raise_for_status()
         for s in r.json()['symbols']:
             if s['symbol'] == symbol:
@@ -605,7 +627,7 @@ def _format_testnet_qty(symbol, qty, price=None, is_market=True, for_close=False
         try:
             if price is None:
                 try:
-                    r = requests.get(f"{TESTNET_FAPI_BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
+                    r = rate_limited_request('GET', f"{TESTNET_FAPI_BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
                     if r.status_code == 200:
                         price = float(r.json().get('price', 0))
                 except:
@@ -688,7 +710,7 @@ def place_testnet_market_order(symbol, side, quantity, reduce_only=False):
     try:
         price_hint = None
         try:
-            r0 = requests.get(f"{TESTNET_FAPI_BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
+            r0 = rate_limited_request('GET', f"{TESTNET_FAPI_BASE}/fapi/v1/ticker/price", params={'symbol': symbol}, timeout=3)
             if r0.status_code == 200:
                 price_hint = float(r0.json().get('price', 0))
         except:
@@ -707,7 +729,7 @@ def place_testnet_market_order(symbol, side, quantity, reduce_only=False):
             if reduce_only:
                 params['reduceOnly'] = 'true'
             signed = _sign_testnet(params)
-            r = requests.post(f"{TESTNET_FAPI_BASE}/fapi/v1/order", params=signed, headers=_headers_testnet(), timeout=10)
+            r = rate_limited_request('POST', f"{TESTNET_FAPI_BASE}/fapi/v1/order", params=signed, headers=_headers_testnet(), timeout=10)
             j = r.json()
             if r.status_code == 200:
                 return j, None
@@ -720,7 +742,7 @@ def place_testnet_market_order(symbol, side, quantity, reduce_only=False):
                         from binance_config import server_timestamp_testnet
                         ts2 = server_timestamp_testnet()
                         p2 = _sign_testnet({'symbol': symbol, 'leverage': 10, 'timestamp': ts2})
-                        requests.post(f"{TESTNET_FAPI_BASE}/fapi/v1/leverage", params=p2, headers=_headers_testnet(), timeout=10)
+                        rate_limited_request('POST', f"{TESTNET_FAPI_BASE}/fapi/v1/leverage", params=p2, headers=_headers_testnet(), timeout=10)
                         print(f"[testnet] retry {symbol} with 10x leverage after -2027")
                     except: pass
                 qty_try = qty_try * 0.5
@@ -741,7 +763,7 @@ def set_testnet_leverage_all(symbols, leverage=20):
             ts = server_timestamp_testnet()
             params = {'symbol': sym, 'leverage': int(leverage), 'timestamp': ts}
             signed = _sign_testnet(params)
-            r = requests.post(f"{TESTNET_FAPI_BASE}/fapi/v1/leverage", params=signed, headers=_headers_testnet(), timeout=10)
+            r = rate_limited_request('POST', f"{TESTNET_FAPI_BASE}/fapi/v1/leverage", params=signed, headers=_headers_testnet(), timeout=10)
             j = r.json()
             if r.status_code == 200:
                 print(f"  Testnet leverage set {sym}: {j.get('leverage','OK')}")

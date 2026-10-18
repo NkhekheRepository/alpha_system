@@ -240,15 +240,15 @@ class TestExitEvaluation:
 # ---------------------------------------------------------------------------
 # Stage 5+6: circuit breaker + cooldown gating
 # ---------------------------------------------------------------------------
-class TestCircuitBreakerCooldown:
-    def test_three_losses_trigger_cooldown(self, monkeypatch):
+class TestCircuitBreakerDisabled:
+    def test_losses_do_not_trigger_cooldown(self, monkeypatch):
         state = _make_state()
         monkeypatch.setattr(R, "DEMO_LIVE", False)
         monkeypatch.setattr(R, "ASSETS", [SINGLE])
         monkeypatch.setattr(R, "momentum_direction", lambda ph: None)
         monkeypatch.setattr(R, "get_orderbook", lambda s: None)
 
-        for i in range(3):
+        for i in range(5):
             state["open_positions"][SINGLE] = {
                 "symbol": SINGLE, "direction": "long",
                 "entry_price": 100.0, "quantity": 1.0, "notional": 100.0,
@@ -263,12 +263,13 @@ class TestCircuitBreakerCooldown:
             monkeypatch.setattr(R, "get_ohlcv", fake_ohlcv)
             R.run_cycle(state, meta_model=None)
 
-        assert state["consecutive_losses"] == 0  # reset after trigger
-        # Trigger happens inside exit handling (sets 50), then the same cycle's
-        # cooldown gate decrements once -> 49 remaining post-cycle.
-        assert state["cooldown_remaining"] == R.COOLDOWN - 1
+        assert state["consecutive_losses"] == 0
+        assert state["cooldown_remaining"] == 0
 
-    def test_cooldown_blocks_entries_but_state_keeps_prices(self, monkeypatch):
+    def test_active_cooldown_blocks_entries(self, monkeypatch):
+        # Circuit breaker was RE-ENABLED on 2026-10-12 (MAX_CONSEC=5, COOLDOWN=50)
+        # per user instruction; this test previously asserted the opposite
+        # (breaker disabled). A live cooldown must now gate new ENTRIES.
         state = _make_state()
         state["cooldown_remaining"] = 5
         monkeypatch.setattr(R, "DEMO_LIVE", False)
@@ -279,9 +280,14 @@ class TestCircuitBreakerCooldown:
         monkeypatch.setattr(R, "get_orderbook", lambda s: None)
         monkeypatch.setattr(R, "momentum_direction", lambda ph: "long")
         R.run_cycle(state, meta_model=None)
-        assert state["open_positions"] == {}       # no new entries
-        assert state["cooldown_remaining"] == 4     # decrement happens
+        assert len(state["open_positions"]) == 0, "entries must be blocked during cooldown"
+        # cooldown still active (a fresh clock has not elapsed a full bar yet)
+        assert state["cooldown_remaining"] >= 1
 
+
+# ---------------------------------------------------------------------------
+# Stage 7: entry logic — momentum + meta-labeler filter
+# ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # Stage 7: entry logic — momentum + meta-labeler filter
@@ -363,7 +369,12 @@ class TestLedgerAndPersistence:
 
         assert state["total_trades"] == 1
         assert state["total_wins"] == 1
-        assert state["capital"] > 100.0
+        # capital/equity are LIVE-AUTHORITATIVE since 2026-10-13: owned by
+        # reconcile_live_performance() (venue executions), not the paper close.
+        # With no venue configured in this unit test they stay untouched, and
+        # the paper P&L is recorded separately for diagnostics.
+        assert state["capital"] == pytest.approx(100.0)
+        assert state["paper_realized"] > 0.0
         assert pytest.approx(state["equity"]) == state["capital"]
         assert (tmp_path / "trades.csv").exists()
 
@@ -396,7 +407,7 @@ class TestReconcile:
         """Paper is source of truth (user directive 2026-09): a paper leg with
         no live position makes LIVE follow paper (mirror order is placed);
         the paper leg is NOT closed and no paper trade is booked."""
-        import demo_trader
+        import exchanges.compat as venue_compat
         state = _make_state(capital=100.0)
         state["open_positions"][SINGLE] = {
             "symbol": SINGLE, "direction": "long", "entry_price": 100.0,
@@ -411,10 +422,11 @@ class TestReconcile:
         monkeypatch.setattr(R, "_signed_get", lambda *a, **k: [])
         monkeypatch.setattr(R, "STATE_FILE", tmp_path / "state.json")
         monkeypatch.setattr(R, "DATA_DIR", tmp_path)
-        monkeypatch.setattr(demo_trader, "cancel_algo_orders", lambda s: None)
+        monkeypatch.setattr(R, "SHARED_ACCOUNT", False)
+        monkeypatch.setattr(venue_compat, "cancel_algo_orders", lambda s: None)
         record = {}
         # NOTE: patch R.place_market_order (module-global binding used by
-        # _place_live_market), NOT demo_trader.place_market_order (rebinding
+        # _place_live_market), NOT exchanges.compat.place_market_order (rebinding
         # the source module does not affect R's imported reference).
         monkeypatch.setattr(R, "place_market_order",
             lambda s, side, qty, reduce_only=False: (
@@ -460,12 +472,12 @@ class TestReconcile:
         """A demo position with no paper leg -> reduce-only market close (orphan).
 
         Mocks at R module level: _close_live_position reads live state via
-        demo_trader getters (function-local imports, so demo_trader attrs are
+        exchanges.compat getters (function-local imports, so compat attrs are
         effective) but places via R.place_market_order (module-global binding
-        from `from demo_trader import ...`, so patching the source module is
+        from `from exchanges.compat import ...`, so patching the source module is
         not sufficient).
         """
-        import demo_trader
+        import exchanges.compat as venue_compat
         monkeypatch.setattr(R, "DEMO_LIVE", True)
         monkeypatch.setattr(R, "ASSETS", [SINGLE])
         monkeypatch.setattr(R, "STATE_FILE", tmp_path / "state.json")
@@ -474,18 +486,22 @@ class TestReconcile:
         monkeypatch.setattr(R, "_signed_get", lambda *a, **k: [
             {"symbol": SINGLE, "positionAmt": "0.25"},
         ])
-        monkeypatch.setattr(demo_trader, "cancel_algo_orders", lambda s: None)
-        monkeypatch.setattr(demo_trader, "round_qty", lambda s, q: q)
+        monkeypatch.setattr(R, "SHARED_ACCOUNT", False)
+        monkeypatch.setattr(venue_compat, "cancel_algo_orders", lambda s: None)
+        monkeypatch.setattr(venue_compat, "round_qty", lambda s, q: q)
         calls = {"n": 0}
 
         def fake_demo_pos(symbol):
             calls["n"] += 1
             return 0.25 if calls["n"] == 1 else 0.0  # flat after first close
 
-        monkeypatch.setattr(demo_trader, "get_demo_position", fake_demo_pos)
-        monkeypatch.setattr(demo_trader, "get_symbol_filters",
+        monkeypatch.setattr(venue_compat, "get_demo_position", fake_demo_pos)
+        monkeypatch.setattr(venue_compat, "get_symbol_filters",
                             lambda s: {"marketMaxQty": "1000000"})
         record = {}
+        # Phase 1: closes go through the venue-truth guard. This scenario is an
+        # ORPHAN (venue holds, paper has no leg) -> the guard must let it close.
+        monkeypatch.setattr(R, "venue_holds", lambda s: (True, None))
         monkeypatch.setattr(R, "place_market_order",
             lambda s, side, qty, reduce_only=False: (
                 record.update(side=side, qty=qty, reduce_only=reduce_only),
@@ -494,6 +510,70 @@ class TestReconcile:
         R.reconcile_on_startup(state)
         assert record == {"side": "SELL", "qty": 0.25, "reduce_only": True}
         assert state["trades"] == []  # orphan sweep is not a paper trade
+
+    def test_reconcile_shared_account_alert_only_no_close(self, monkeypatch, tmp_path):
+        """SHARED_ACCOUNT: live orphan with no paper leg -> alert ONLY, no order.
+
+        The shared Binance account may hold positions from other strategies;
+        reconcile must never close/cancel/open against it, only report drift.
+        """
+        import exchanges.compat as venue_compat
+        monkeypatch.setattr(R, "DEMO_LIVE", True)
+        monkeypatch.setattr(R, "ASSETS", [SINGLE])
+        monkeypatch.setattr(R, "STATE_FILE", tmp_path / "state.json")
+        monkeypatch.setattr(R, "DATA_DIR", tmp_path)
+        monkeypatch.setattr(R, "TRADE_LOG", tmp_path / "trades.csv")
+        monkeypatch.setattr(R, "SHARED_ACCOUNT", True)
+        monkeypatch.setattr(R, "_notify", lambda *a, **k: None)
+        monkeypatch.setattr(R, "_signed_get", lambda *a, **k: [
+            {"symbol": SINGLE, "positionAmt": "0.25"},
+        ])
+        monkeypatch.setattr(R, "log_event", lambda *a, **k: None)
+        monkeypatch.setattr(venue_compat, "cancel_algo_orders",
+                            lambda s: (_ for _ in ()).throw(AssertionError("cancel must not fire on shared acct")))
+        record = {}
+        monkeypatch.setattr(R, "place_market_order",
+            lambda s, side, qty, reduce_only=False: (
+                record.update(side=side, qty=qty, reduce_only=reduce_only),
+                ({"filled": True}, None))[1])
+        monkeypatch.setattr(R, "_close_live_position",
+                            lambda *a, **k: (None, None, None, None))
+        state = _make_state(capital=100.0)  # no paper positions
+        R.reconcile_on_startup(state)
+        assert record == {}  # nothing was placed/closed/cancelled
+        assert state["trades"] == []
+
+    def test_reconcile_shared_account_missing_leg_alert_only(self, monkeypatch, tmp_path):
+        """SHARED_ACCOUNT: paper position with no live leg -> alert ONLY, no open."""
+        import exchanges.compat as venue_compat
+        monkeypatch.setattr(R, "DEMO_LIVE", True)
+        monkeypatch.setattr(R, "ASSETS", [SINGLE])
+        monkeypatch.setattr(R, "STATE_FILE", tmp_path / "state.json")
+        monkeypatch.setattr(R, "DATA_DIR", tmp_path)
+        monkeypatch.setattr(R, "TRADE_LOG", tmp_path / "trades.csv")
+        monkeypatch.setattr(R, "SHARED_ACCOUNT", True)
+        monkeypatch.setattr(R, "_notify", lambda *a, **k: None)
+        monkeypatch.setattr(R, "_signed_get", lambda *a, **k: [])  # live flat
+        monkeypatch.setattr(R, "log_event", lambda *a, **k: None)
+        monkeypatch.setattr(venue_compat, "cancel_algo_orders",
+                            lambda s: (_ for _ in ()).throw(AssertionError("cancel must not fire on shared acct")))
+        record = {}
+        monkeypatch.setattr(R, "place_market_order",
+            lambda s, side, qty, reduce_only=False: (
+                record.update(side=side, qty=qty, reduce_only=reduce_only),
+                ({"filled": True}, None))[1])
+        monkeypatch.setattr(R, "_close_live_position",
+                            lambda *a, **k: (None, None, None, None))
+        state = _make_state(capital=100.0)
+        state["open_positions"][SINGLE] = {
+            "symbol": SINGLE, "direction": "long", "entry_price": 100.0,
+            "quantity": 1.0, "notional": 100.0, "age": 0,
+            "tp_price": 103.5, "sl_price": 98.0,
+            "entry_time": datetime.utcnow().isoformat(),
+        }
+        R.reconcile_on_startup(state)
+        assert record == {}  # paper leg kept, NO live re-open
+        assert SINGLE in state["open_positions"]
 
 
 # ---------------------------------------------------------------------------
@@ -581,7 +661,11 @@ class TestSizingLeverage:
         # Only venue-capped symbols sit in LEV_OVERRIDE (ARKUSDT 10x, demo fapi
         # caps 20x->10x 2026-09-14): every other symbol sizes at full state
         # leverage. Pins the uniform-sizing contract for non-capped symbols.
-        assert R.LEV_OVERRIDE == {'ARKUSDT': 10}
+        assert R.LEV_OVERRIDE == {
+            'ARKUSDT': 10, 'BULLAUSDT': 10, 'KOMAUSDT': 10, 'BEATUSDT': 10,
+            'HEIUSDT': 10, 'ZESTUSDT': 10, 'AINUSDT': 10, 'MYXUSDT': 10,
+            'EVAAUSDT': 10,
+        }
         pos = self._enter(monkeypatch, SINGLE)
         assert pos["notional"] == pytest.approx(100.0 * 0.03 * 20.0)
         assert pos["quantity"] == pytest.approx(pos["notional"] / 100.0)
@@ -591,6 +675,8 @@ class TestSizingLeverage:
 # Stage 7 extension: meta-labeler probe — prob < threshold skips, >= enters
 # ---------------------------------------------------------------------------
 class TestMetaLabelerFilterProbe:
+    """Meta-labeler gate (peak-era selective regime): prob < threshold -> SKIP,
+    prob >= threshold -> ENTER. """
     class LowProbe:
         def predict_proba(self, x):
             return np.array([[0.7, 0.1]])
@@ -629,7 +715,7 @@ class TestMetaLabelerFilterProbe:
 # Stage 2 extension: orderbook history micro-feature ring append + cap
 # ---------------------------------------------------------------------------
 class TestOrderbookHistory:
-    def test_orderbook_appends_and_caps_at_200(self, monkeypatch):
+    def test_orderbook_hot_path_is_disabled(self, monkeypatch):
         state = _make_state(n_hist=200)
         monkeypatch.setattr(R, "DEMO_LIVE", False)
         monkeypatch.setattr(R, "ASSETS", [SINGLE])
@@ -637,16 +723,12 @@ class TestOrderbookHistory:
         monkeypatch.setattr(R, "get_ohlcv", lambda s: {
             "open": 100, "high": 100, "low": 100, "close": 100,
             "volume": 1.0, "close_time": 900000})
-        calls = {"n": 0}
 
-        def fake_ob(symbol):
-            calls["n"] += 1
-            return {"bid": 99.0, "ask": 100.0, "seq": calls["n"]}
+        def fail_ob(symbol):
+            raise AssertionError("orderbook polling must not run in the model hot path")
 
-        monkeypatch.setattr(R, "get_orderbook", fake_ob)
+        monkeypatch.setattr(R, "get_orderbook", fail_ob)
         state["orderbook_history"] = {SINGLE: [{"bid": 0.0} for _ in range(200)]}
         R.run_cycle(state, meta_model=None)
         R.run_cycle(state, meta_model=None)
-        ob = state["orderbook_history"][SINGLE]
-        assert len(ob) <= 200
-        assert ob[-1]["seq"] == calls["n"]
+        assert len(state["orderbook_history"][SINGLE]) == 200

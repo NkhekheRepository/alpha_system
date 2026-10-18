@@ -39,7 +39,29 @@ def _ema(x, span):
     return ema
 
 
-def compute_features_at_index(closes, highs, lows, volumes, idx):
+def time_features_from_epoch(open_time_ms):
+    """Cyclical time features from a bar's REAL open timestamp (epoch ms).
+
+    Replaces the old positional (idx % 1440) encoding, which measured array
+    position — not wall-clock time — and froze to constants at serve time
+    (live idx is pinned at len(history)-1). Raises loudly on missing/invalid
+    input: a silent fallback would reintroduce meaningless features.
+    dow is Monday=0 (1970-01-01 was a Thursday: (0+3)%7 == 3).
+    """
+    s = float(open_time_ms) / 1000.0
+    if not np.isfinite(s) or s <= 0:
+        raise ValueError(f"invalid bar timestamp for time features: {open_time_ms!r}")
+    frac = (s % 86400.0) / 86400.0
+    dow_mon0 = (int(s // 86400) + 3) % 7
+    return {
+        'hour_sin': float(np.sin(2 * np.pi * frac)),
+        'hour_cos': float(np.cos(2 * np.pi * frac)),
+        'dow_sin': float(np.sin(2 * np.pi * dow_mon0 / 7)),
+        'dow_cos': float(np.cos(2 * np.pi * dow_mon0 / 7)),
+    }
+
+
+def compute_features_at_index(closes, highs, lows, volumes, idx, timestamps=None):
     """Compute all 36 features at a specific bar index (no look-ahead)."""
     n = len(closes)
     if idx < 200 or idx >= n:
@@ -159,11 +181,15 @@ def compute_features_at_index(closes, highs, lows, volumes, idx):
     d2 = c[-6] - c[-11]
     feat['momentum_accel'] = (d1 - d2) / c[-1]
 
-    # Time features (idx is absolute bar index)
-    feat['hour_sin'] = np.sin(2 * np.pi * (idx % 1440) / 1440)
-    feat['hour_cos'] = np.cos(2 * np.pi * (idx % 1440) / 1440)
-    feat['dow_sin'] = np.sin(2 * np.pi * ((idx // 1440) % 7) / 7)
-    feat['dow_cos'] = np.cos(2 * np.pi * ((idx // 1440) % 7) / 7)
+    # Time features from the bar's REAL timestamp (epoch ms). Positional
+    # (idx % 1440) encodings are banned: idx is array position, not time.
+    if timestamps is None:
+        raise ValueError("compute_features_at_index requires timestamps (bar open epoch ms); positional time features are meaningless")
+    tf = time_features_from_epoch(timestamps[idx])
+    feat['hour_sin'] = tf['hour_sin']
+    feat['hour_cos'] = tf['hour_cos']
+    feat['dow_sin'] = tf['dow_sin']
+    feat['dow_cos'] = tf['dow_cos']
 
     # Orderbook microstructure features (NaN for historical data - not available for training)
     feat['spread_bps'] = np.nan
