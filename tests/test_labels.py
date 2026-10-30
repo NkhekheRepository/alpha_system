@@ -19,7 +19,7 @@ def _build(k=5, h=10, entry=101.0, fwd=None):
 
 def test_long_tp_hit():
     # entry 101 long; price rises to 105 -> TP (+2% = 103.02) hit
-    fwd = [105.0] * 15
+    fwd = [110.0] * 15
     closes, highs, lows = _build(entry=101.0, fwd=fwd)
     labels, *_ = GL.compute_labels_vectorized(closes, highs, lows, k=5, h=10)
     assert labels[0] == 1

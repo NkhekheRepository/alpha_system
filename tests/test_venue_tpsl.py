@@ -162,7 +162,7 @@ def test_position_sync_is_venue_authoritative(monkeypatch):
     # otherwise the sync treats them as stale and recomputes + re-attaches.
     v.rows = [{'symbol': 'BTCUSDT', 'side': 'Buy', 'size': '2.0',
                'avgPrice': '100.0', 'openTime': str(now_ms - 600_000),  # 10 min ago
-               'takeProfit': '102.0', 'stopLoss': '98.5'}]
+               'takeProfit': '108.0', 'stopLoss': '95.0'}]
     state = {'open_positions': {}}
     out = R.sync_positions_from_venue(state, '00:00')
     leg = state['open_positions']['BTCUSDT']
@@ -171,8 +171,8 @@ def test_position_sync_is_venue_authoritative(monkeypatch):
     assert leg['entry_price'] == 100.0
     assert leg['age_bars'] == 10, 'age must be derived from venue openTime in bars'
     assert leg['venue_tpsl'] is True
-    assert leg['tp_price'] == pytest.approx(102.0)
-    assert leg['sl_price'] == pytest.approx(98.5)
+    assert leg['tp_price'] == pytest.approx(108.0)
+    assert leg['sl_price'] == pytest.approx(95.0)
 
 
 def test_stale_venue_barriers_are_not_inherited(monkeypatch):
@@ -193,7 +193,7 @@ def test_stale_venue_barriers_are_not_inherited(monkeypatch):
     R.sync_positions_from_venue(state, '00:00')
     leg = state['open_positions']['EIGENUSDT']
     # entry 0.2688, SL -1.5% => 0.264768; the stale 0.258 must NOT be used.
-    assert leg['sl_price'] == pytest.approx(0.2688 * 0.985, rel=1e-3)
+    assert leg['sl_price'] == pytest.approx(0.2688 * 0.95, rel=1e-3)
     assert leg['sl_price'] != pytest.approx(0.258)
     assert leg['venue_tpsl'] is False, 'stale barriers are not valid protection'
 

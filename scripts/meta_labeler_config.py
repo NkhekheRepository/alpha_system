@@ -12,10 +12,10 @@ K note (2026-09-07): alpha3 moved K=40 -> K=60, H=75 -> H=100, TP 2.5% -> 3%,
 """
 
 K = 60            # momentum lookback (bars, alpha3 live runner)
-H = 100            # hold horizon (bars)
-WARMUP = H + 10   # bars before first entry allowed (=110)
-TP_PCT = 0.02      # +2% take-profit (user decision 2026-10-13; keeps breakeven ~35% with SL 1%)
-SL_PCT = -0.015    # -1.5% stop-loss (user decision 2026-10-13; matches runner LOSS_PCT / sl_price = entry*0.985)
+H = 50000          # hold horizon (bars)
+WARMUP = 200        # bars before first entry allowed (entry only; keep independent of H so trades run)
+TP_PCT = 0.08      # +8% take-profit (user decision 2026-10-30)
+SL_PCT = -0.05     # -5% stop-loss (user decision 2026-10-30)
 FEE_RATE = 0.00055  # 0.055% taker fee per side (Bybit linear USDT perp; was Binance 0.05%)
 INTERVAL_SEC = 60  # 1-minute bars
 HOLDINGS = [
@@ -50,5 +50,5 @@ PROB_THRESHOLD_DEFAULT = 0.67
 # Additional constants for Telegram bot compatibility
 LEVERAGE = 20
 STAKE_PCT = 0.12
-WIN_PCT = 0.02    # +2% take-profit
-LOSS_PCT = -0.015 # -1.5% stop-loss
+WIN_PCT = 0.08    # +8% take-profit
+LOSS_PCT = -0.05 # -5% stop-loss

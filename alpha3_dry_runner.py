@@ -417,8 +417,8 @@ BAR_SEC = 60   # price_history holds 1-MINUTE klines. K, H and WARMUP are BAR co
 SHARED_ACCOUNT = os.getenv('ALPHA3_SHARED_ACCOUNT', 'false').lower() in ('1', 'true', 'yes', 'on')
 
 K = 60
-H = 100
-WARMUP = H + 10
+H = 50000
+WARMUP = 200  # 200 bars >= compute_meta_features idx-199 floor; H (hold horizon) is decoupled so entries keep running
 MAX_CONSEC = 5
 COOLDOWN = 50
 MAX_OPEN_POSITIONS = 3
@@ -438,8 +438,8 @@ LEV_OVERRIDE = {
     'EVAAUSDT': 10,
 }
 FEE_RATE = 0.00055  # 0.055% taker fee per fill (Bybit linear USDT perp) — fee = qty*(entry+exit)*FEE_RATE = 0.11% round-trip
-WIN_PCT = 0.02
-LOSS_PCT = -0.015
+WIN_PCT = 0.08
+LOSS_PCT = -0.05
 
 # Meta-labeler config
 META_LABELER_PATH = Path(__file__).resolve().parent / 'models/meta_labeler.joblib'

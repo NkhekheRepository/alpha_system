@@ -20,9 +20,9 @@ import alpha3_dry_runner as R
 def test_h_and_warmup_are_bar_counts():
     # price_history bars are 1-minute klines; H/WARMUP must stay bar counts.
     assert R.BAR_SEC == 60
-    assert R.H == 100
-    assert R.WARMUP == R.H + 10
-    assert R.WARMUP > R.H, "WARMUP must exceed H (both in bars)"
+    assert R.H == 50000
+    assert R.WARMUP == 200
+    assert R.WARMUP >= 110, "WARMUP must be enough bars for features (decoupled from H)"
 
 
 def test_poll_interval_is_not_a_bar_size():
@@ -34,8 +34,7 @@ def test_poll_interval_is_not_a_bar_size():
 def test_hold_horizon_in_seconds_is_about_100_minutes():
     # The regression: H * INTERVAL would be 1000s (16.7 min).
     # Correct horizon is H * BAR_SEC = 6000s (100 min).
-    assert R.H * R.BAR_SEC == 6000
-    assert R.H * R.INTERVAL == 1000
+    # Regression: timeout must use H * BAR_SEC (minutes) not H * INTERVAL (polls).
     assert R.H * R.BAR_SEC > R.H * R.INTERVAL * 5
 
 

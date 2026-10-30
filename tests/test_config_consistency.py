@@ -19,7 +19,7 @@ from bybit_config import ALPHA3_ASSETS
 def test_k_horizon_match():
     # K reflects the alpha3 LIVE runner contract.
     assert R.K == MC.K == 60
-    assert R.H == MC.H == 100
+    assert R.H == MC.H == 50000
     assert R.INTERVAL == 10  # 10s polls (runner) vs MC.INTERVAL_SEC=60 (meta-labeler 60s bars) — intentionally different
     assert MC.INTERVAL_SEC == 60
 
@@ -31,12 +31,12 @@ def test_model_artifact_k_is_40():
     assert model_data["config"]["K"] == 60
     assert model_data["config"]["H"] == MC.H
     assert model_data["threshold"] == MC.PROB_THRESHOLD_DEFAULT
-    assert model_data["config"]["TP_PCT"] == 0.02
+    assert model_data["config"]["TP_PCT"] == 0.08
 
 
 def test_tp_sl_fee_match():
-    assert R.WIN_PCT == MC.TP_PCT == 0.02
-    assert R.LOSS_PCT == MC.SL_PCT == -0.015
+    assert R.WIN_PCT == MC.TP_PCT == 0.08
+    assert R.LOSS_PCT == MC.SL_PCT == -0.05
     assert R.FEE_RATE == MC.FEE_RATE == 0.00055
 
 
