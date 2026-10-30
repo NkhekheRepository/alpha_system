@@ -369,13 +369,13 @@ class TestLedgerAndPersistence:
 
         assert state["total_trades"] == 1
         assert state["total_wins"] == 1
-        # capital/equity are LIVE-AUTHORITATIVE since 2026-10-13: owned by
-        # reconcile_live_performance() (venue executions), not the paper close.
-        # With no venue configured in this unit test they stay untouched, and
-        # the paper P&L is recorded separately for diagnostics.
-        assert state["capital"] == pytest.approx(100.0)
-        assert state["paper_realized"] > 0.0
+        # Paper mode (no venue / no live orders): the locally-booked P&L
+        # IS the account, so capital, equity, peak and drawdown all move with it.
+        # Live-only runs with LIVE_VENUE_MODE keep the venue book authoritative.
+        assert state["capital"] == pytest.approx(103.388075, abs=1e-9)
+        assert state["paper_realized"] == pytest.approx(3.388075, abs=1e-9)
         assert pytest.approx(state["equity"]) == state["capital"]
+        assert state["peak_equity"] >= state["capital"]
         assert (tmp_path / "trades.csv").exists()
 
     def test_save_load_round_trip_preserves_state(self, tmp_path, monkeypatch):

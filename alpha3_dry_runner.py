@@ -1349,6 +1349,16 @@ def run_cycle(state, meta_model=None, meta_threshold=META_THRESHOLD, meta_featur
         # reconcile_live_performance() (venue-truth) regardless.
         state['paper_capital'] = state.get('paper_capital', state['capital']) + pnl_d
         state['paper_realized'] = state.get('paper_realized', 0.0) + pnl_d
+        # Paper-mode accounting: with no venue book to reconcile, the
+        # locally-booked P&L IS the account. Promote it to capital/equity so
+        # headline equity, peak/drawdown, CSV and daily summary all read the
+        # real paper performance instead of a frozen $10.00.
+        if not LIVE_VENUE_MODE:
+            state['capital'] = state['paper_capital']
+            state['equity'] = state['paper_capital']
+            state['peak_equity'] = max(state.get('peak_equity', state['paper_capital']), state['paper_capital'])
+            state['max_drawdown'] = max(state.get('max_drawdown', 0.0),
+                (state['peak_equity'] - state['paper_capital']) / state['peak_equity'] if state['peak_equity'] else 0.0)
         state['total_trades'] += 1
         if pnl_d > 0:
             state['total_wins'] += 1
