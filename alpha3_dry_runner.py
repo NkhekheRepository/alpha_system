@@ -439,7 +439,7 @@ LEV_OVERRIDE = {
 }
 FEE_RATE = 0.00055  # 0.055% taker fee per fill (Bybit linear USDT perp) — fee = qty*(entry+exit)*FEE_RATE = 0.11% round-trip
 WIN_PCT = 0.08
-LOSS_PCT = -0.05
+LOSS_PCT = -0.04  # -4% stop-loss (user decision 2026-11-18); artifact metadata updated without retraining
 
 # Meta-labeler config
 META_LABELER_PATH = Path(__file__).resolve().parent / 'models/meta_labeler.joblib'
@@ -1855,6 +1855,51 @@ def reconcile_orphans_periodic(state):
         print(f"  [{ts}] PERIODIC SWEEP skipped: {e}")
 
 
+def validate_universe(state=None, verbose=True):
+    """Keep only symbols this venue can actually trade and that have klines.
+
+    The static universe is venue-neutral by design (see bybit_config), so some
+    names are absent/delisted on Bybit or have no kline history yet. Previously
+    every one of them logged a BOOTSTRAP FAIL every cycle and stayed in ASSETS.
+    This resolves the universe once per session, in place, before leverage setup
+    and history bootstrap. Symbols with an open position are never dropped.
+    """
+    open_syms = set((state or {}).get('open_positions', {}).keys())
+    kept, dropped = [], []
+    for sym in list(ASSETS):
+        if sym in open_syms:
+            kept.append(sym)
+            continue
+        try:
+            spec, err = VENUE.get_spec(sym)
+        except Exception as e:
+            spec, err = None, str(e)
+        if err or spec is None or not getattr(spec, 'listed', False):
+            dropped.append((sym, 'not listed' if not err else str(err)[:70]))
+            continue
+        try:
+            bars, kerr = VENUE.get_klines(sym, '1m', 3)
+        except Exception as e:
+            bars, kerr = None, str(e)
+        if kerr or not bars:
+            dropped.append((sym, 'no klines' if not kerr else str(kerr)[:70]))
+            continue
+        kept.append(sym)
+    if dropped:
+        ASSETS[:] = kept
+        if state is not None:
+            for sym, _ in dropped:
+                state.get('price_history', {}).pop(sym, None)
+                state.get('orderbook_history', {}).pop(sym, None)
+        if verbose:
+            print(f"  UNIVERSE {len(kept) + len(dropped)} -> {len(kept)} tradeable")
+            for sym, why in dropped:
+                print(f"  UNIVERSE-DROP {sym}: {why}")
+    elif verbose:
+        print(f"  UNIVERSE {len(kept)} symbols validated")
+    return kept, dropped
+
+
 def main():
     ap = argparse.ArgumentParser(description='Alpha 3 Dry Mode Runner')
     ap.add_argument('--once', action='store_true', help='Single cycle')
@@ -1940,6 +1985,9 @@ def main():
         print(f"  Meta-labeler: LOADED (threshold={meta_threshold:.2f}, features={len(meta_features) if meta_features else '?'})")
     else:
         print(f"  Meta-labeler: NOT LOADED (running without filter)")
+    # Resolve the venue-neutral universe BEFORE leverage/history bootstrap so
+    # delisted or data-less symbols stop generating per-cycle failures.
+    validate_universe(state)
     # Set demo leverage (per-symbol overrides applied where the exchange rejects --leverage)
     from bybit_config import BYBIT_BASE
     print(f"  VENUE=bybit DEMO_LIVE={DEMO_LIVE} BASE={BYBIT_BASE if DEMO_LIVE else 'N/A'} USE_LIVE={USE_LIVE}")
@@ -2001,7 +2049,7 @@ def main():
     print(f"  Assets:   {' + '.join([s.replace('USDT','') for s in ASSETS])} ({args.interval}s polls, {len(ASSETS)} assets)")
     print(f"  Group:    {ALPHA3_GROUP}")
     print(f"  Engine:   momentum-K{K} direction, H={H} hold, circuit breaker disabled")
-    print(f"  Exits:    TP 3% / SL 1.5% market | TIMEOUT at bar {H} (market price)")
+    print(f"  Exits:    TP {WIN_PCT*100:g}% / SL {abs(LOSS_PCT)*100:g}% market | TIMEOUT at bar {H} (market price)")
     print(f"  Capital:  ${state['capital']:,.2f} USDT")
     print(f"  Staking:  {args.stake*100:g}% margin (${state['capital']*args.stake:,.2f}) x {args.leverage:g}x = ${stake:,.2f}/trade (compounding)")
     print(f"  Interval: {args.interval}s")
