@@ -36,7 +36,7 @@ def test_model_artifact_k_is_40():
 
 def test_tp_sl_fee_match():
     assert R.WIN_PCT == MC.TP_PCT == 0.08
-    assert R.LOSS_PCT == MC.SL_PCT == -0.05
+    assert R.LOSS_PCT == MC.SL_PCT == -0.04
     assert R.FEE_RATE == MC.FEE_RATE == 0.00055
 
 
@@ -44,9 +44,9 @@ def test_asset_universe_match():
     assert ALPHA3_ASSETS == MC.HOLDINGS
     model_data = joblib.load(R.META_LABELER_PATH)
     assert set(model_data['config']['HOLDINGS']) == set(ALPHA3_ASSETS)
-    assert R.MAX_CONSEC == 5
+    assert R.MAX_CONSEC == 20
     assert R.COOLDOWN == 50
-    assert R.MAX_OPEN_POSITIONS == 3
+    assert R.MAX_OPEN_POSITIONS == 10
     assert R.LEV_OVERRIDE == {
         'ARKUSDT': 10,
         'BULLAUSDT': 10,

@@ -419,9 +419,9 @@ SHARED_ACCOUNT = os.getenv('ALPHA3_SHARED_ACCOUNT', 'false').lower() in ('1', 't
 K = 60
 H = 50000
 WARMUP = 200  # 200 bars >= compute_meta_features idx-199 floor; H (hold horizon) is decoupled so entries keep running
-MAX_CONSEC = 5
+MAX_CONSEC = 20  # user decision 2026-11-21: breaker after 20 consecutive losses
 COOLDOWN = 50
-MAX_OPEN_POSITIONS = 3
+MAX_OPEN_POSITIONS = 10  # user decision 2026-11-21: more concurrency, staking unchanged
 CAP = 10.0
 STAKE_PCT = 0.12
 STAKE_PCT_TESTNET = 0.12
@@ -2048,7 +2048,7 @@ def main():
     print("=" * 60)
     print(f"  Assets:   {' + '.join([s.replace('USDT','') for s in ASSETS])} ({args.interval}s polls, {len(ASSETS)} assets)")
     print(f"  Group:    {ALPHA3_GROUP}")
-    print(f"  Engine:   momentum-K{K} direction, H={H} hold, circuit breaker disabled")
+    print(f"  Engine:   momentum-K{K} direction, H={H} hold, breaker {MAX_CONSEC} losses -> {COOLDOWN} bars")
     print(f"  Exits:    TP {WIN_PCT*100:g}% / SL {abs(LOSS_PCT)*100:g}% market | TIMEOUT at bar {H} (market price)")
     print(f"  Capital:  ${state['capital']:,.2f} USDT")
     print(f"  Staking:  {args.stake*100:g}% margin (${state['capital']*args.stake:,.2f}) x {args.leverage:g}x = ${stake:,.2f}/trade (compounding)")

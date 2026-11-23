@@ -13,7 +13,7 @@ Environment=BINANCE_USE_LIVE=true
 Environment=BINANCE_USE_TESTNET=false
 Environment=BINANCE_TESTNET_API_KEY=
 Environment=BINANCE_TESTNET_API_SECRET=
-Environment=ALPHA3_SHARED_ACCOUNT=true
+Environment=ALPHA3_SHARED_ACCOUNT=false
 Environment=BINANCE_RATE_LIMIT_BUDGET_PER_MINUTE=600
 Environment=BINANCE_RATE_LIMIT_STATE=/tmp/alpha_system_binance_rate_limit.json
 ExecStart=/usr/bin/python3 /home/nkhekhe/alpha_system/alpha3_dry_runner.py --stake 0.12 --leverage 20
