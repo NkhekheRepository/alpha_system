@@ -1,5 +1,5 @@
 [Unit]
-Description=Alpha 3% Runner (LIVE - real capital; shared rate budget)
+Description=Alpha 3% Runner (PAPER Bybit demo, TP8 SL4 H50000, base $100, 15s)
 After=network-online.target
 Wants=network-online.target
 
@@ -7,16 +7,14 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=/home/nkhekhe/alpha_system
 Environment=PYTHONUNBUFFERED=1
-Environment=BINANCE_DEMO_LIVE=true
-Environment=TRADING_MODE=live
-Environment=BINANCE_USE_LIVE=true
-Environment=BINANCE_USE_TESTNET=false
-Environment=BINANCE_TESTNET_API_KEY=
-Environment=BINANCE_TESTNET_API_SECRET=
+Environment=BINANCE_DEMO_LIVE=false
+Environment=EXCHANGE=bybit
+Environment=BYBIT_LIVE=false
+Environment=BYBIT_DEMO=true
 Environment=ALPHA3_SHARED_ACCOUNT=false
-Environment=BINANCE_RATE_LIMIT_BUDGET_PER_MINUTE=600
-Environment=BINANCE_RATE_LIMIT_STATE=/tmp/alpha_system_binance_rate_limit.json
-ExecStart=/usr/bin/python3 /home/nkhekhe/alpha_system/alpha3_dry_runner.py --stake 0.12 --leverage 20
+Environment=BYBIT_RATE_LIMIT_BUDGET_PER_MINUTE=500
+Environment=BYBIT_RATE_LIMIT_STATE=/tmp/alpha_system_bybit_rate_limit.json
+ExecStart=/usr/bin/python3 /home/nkhekhe/alpha_system/alpha3_dry_runner.py --stake 0.12 --leverage 20 --interval 15
 Restart=always
 RestartSec=30
 
